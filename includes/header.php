@@ -57,9 +57,19 @@ $notifLabel = 'Notifikasi' . ($jumlahNotif ? ' <span class="pill">' . (int)$juml
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?php echo $base; ?>assets/bootstrap-icons/bootstrap-icons.min.css">
  <link rel="stylesheet" href="<?php echo $base; ?>assets/css/style.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/style.css'); ?>">
+<!-- CSS KHUSUS HALAMAN -->
+<?php if (!empty($page_css)): ?>
+    <?php
+    $cssFile = __DIR__ . '/../' . ltrim($page_css, '/');
+    $cssVersion = is_file($cssFile) ? filemtime($cssFile) : time();
+    ?>
+
+    <link rel="stylesheet"
+          href="<?php echo e($base . ltrim($page_css, '/')); ?>?v=<?php echo $cssVersion; ?>">
+<?php endif; ?>
 </head>
 <!-- Class selalu "app": tamu dan user login memakai layout sidebar yang sama -->
-<body class="app">
+<body class="app<?php echo basename($_SERVER['SCRIPT_NAME']) === 'index.php' ? ' home-landing' : ''; ?>">
  <header>
   <h1><img src="<?php echo $base; ?>assets/img/logo.png" alt="" class="logo"><span>Pinjam OKI<small>Polinema</small></span></h1>
   <button type="button" id="nav-toggle-btn" class="nav-toggle-label" aria-label="Menu">&#9776;</button>

@@ -1,0 +1,745 @@
+
+/* ==================================================
+   SIPINJAM OKI POLINEMA
+   BERANDA - PROFESSIONAL LANDING PAGE
+================================================== */
+
+
+/* ==================================================
+   1. DASAR HALAMAN
+================================================== */
+
+.home-page {
+    width: 100%;
+    max-width: 1250px;
+    margin: 0 auto;
+    color: #172554;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+.home-page *,
+.home-page *::before,
+.home-page *::after {
+    box-sizing: border-box;
+}
+
+
+/* ==================================================
+   2. HILANGKAN SIDEBAR KHUSUS BERANDA
+================================================== */
+
+body.home-landing {
+    display: block !important;
+    width: 100% !important;
+    min-height: 100vh;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-x: hidden;
+}
+
+body.home-landing > header {
+    display: none !important;
+}
+
+
+/* ==================================================
+   3. LAYOUT UTAMA - CENTER
+================================================== */
+
+body.home-landing > main {
+    display: block !important;
+    position: relative !important;
+
+    width: 100% !important;
+    max-width: 100% !important;
+
+    margin: 0 auto !important;
+    padding: 40px 30px !important;
+
+    left: auto !important;
+    right: auto !important;
+    transform: none !important;
+
+    box-sizing: border-box !important;
+}
+
+body.home-landing .home-page {
+    width: 100% !important;
+    max-width: 1250px !important;
+
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+
+
+/* ==================================================
+   4. HERO SECTION
+================================================== */
+
+.home-hero {
+    position: relative;
+    overflow: hidden;
+
+    display: grid;
+    grid-template-columns: 1.5fr 0.8fr;
+    align-items: center;
+    gap: 35px;
+
+    width: 100%;
+    min-height: 430px;
+
+    padding: 55px 52px;
+
+    background: linear-gradient(
+        125deg,
+        #14295c 0%,
+        #234b87 100%
+    );
+
+    border-radius: 20px;
+
+    color: #ffffff;
+
+    box-shadow: 0 15px 35px rgba(20, 41, 92, .13);
+}
+
+
+/* Dekorasi lingkaran */
+
+.home-hero::before {
+    content: "";
+
+    position: absolute;
+
+    width: 420px;
+    height: 420px;
+
+    border: 48px solid rgba(255,255,255,.055);
+    border-radius: 50%;
+
+    right: 10%;
+    top: -165px;
+
+    pointer-events: none;
+}
+
+
+/* Konten hero */
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+}
+
+
+/* Label */
+
+.hero-label {
+    display: inline-block;
+
+    padding: 9px 16px;
+
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.2);
+
+    border-radius: 30px;
+
+    color: #ffffff;
+
+    font-size: 12px;
+    letter-spacing: 1px;
+    font-weight: 700;
+
+    margin-bottom: 22px;
+}
+
+
+/* Judul */
+
+.hero-content h2 {
+    color: #ffffff;
+
+    font-size: clamp(27px, 3vw, 40px);
+    line-height: 1.3;
+
+    margin: 0 0 18px;
+
+    font-weight: 800;
+}
+
+
+/* Deskripsi */
+
+.hero-content p {
+    color: #dce7f9;
+
+    font-size: 15px;
+    line-height: 1.9;
+
+    max-width: 600px;
+
+    margin: 0 0 26px;
+}
+
+
+/* ==================================================
+   5. TOMBOL HERO
+================================================== */
+
+.hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 13px;
+}
+
+.home-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 14px 21px;
+
+    border-radius: 10px;
+
+    text-decoration: none !important;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    transition: all .25s ease;
+}
+
+
+/* Tombol utama */
+
+.home-btn-primary {
+    background: #f5c542;
+    color: #172554 !important;
+
+    border: 1px solid #f5c542;
+}
+
+.home-btn-primary:hover {
+    background: #ffda6b;
+    border-color: #ffda6b;
+
+    transform: translateY(-3px);
+
+    box-shadow: 0 8px 18px rgba(0,0,0,.12);
+}
+
+
+/* Tombol kedua */
+
+.home-btn-outline {
+    color: #ffffff !important;
+
+    background: transparent;
+
+    border: 1px solid rgba(255,255,255,.5);
+}
+
+.home-btn-outline:hover {
+    background: rgba(255,255,255,.12);
+
+    transform: translateY(-3px);
+}
+
+
+/* ==================================================
+   6. ILUSTRASI HERO
+================================================== */
+
+.hero-visual {
+    position: relative;
+    z-index: 2;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.visual-card {
+    display: flex;
+    flex-direction: column;
+
+    align-items: center;
+    justify-content: center;
+
+    width: 245px;
+    min-height: 220px;
+
+    padding: 25px;
+
+    background: rgba(255,255,255,.12);
+
+    border: 1px solid rgba(255,255,255,.2);
+
+    border-radius: 22px;
+
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+
+    text-align: center;
+}
+
+.visual-icon {
+    font-size: 76px;
+
+    margin-bottom: 15px;
+}
+
+.visual-card strong {
+    color: #ffffff;
+
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.visual-card span {
+    color: #dce7f9;
+
+    font-size: 12px;
+
+    margin-top: 9px;
+}
+
+
+/* ==================================================
+   7. SECTION LAYANAN
+================================================== */
+
+.home-section {
+    width: 100%;
+
+    margin-top: 42px;
+
+    padding: 30px;
+
+    background: #ffffff;
+
+    border: 1px solid #e2e8f0;
+
+    border-radius: 15px;
+
+    box-shadow: 0 5px 18px rgba(15,23,42,.025);
+}
+
+.home-section-heading {
+    margin-bottom: 25px;
+}
+
+.home-section-heading h3 {
+    color: #172554;
+
+    font-size: 22px;
+    font-weight: 800;
+
+    margin: 0 0 8px;
+}
+
+.home-section-heading p {
+    color: #64748b;
+
+    font-size: 14px;
+    line-height: 1.7;
+
+    margin: 0;
+}
+
+
+/* ==================================================
+   8. KARTU FITUR
+================================================== */
+
+.home-features {
+    display: grid;
+
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    gap: 20px;
+
+    width: 100%;
+}
+
+.home-feature {
+    min-width: 0;
+
+    padding: 25px 23px;
+
+    background: #ffffff;
+
+    border: 1px solid #e2e8f0;
+
+    border-radius: 15px;
+
+    transition: all .25s ease;
+}
+
+.home-feature:hover {
+    transform: translateY(-5px);
+
+    border-color: #cbd5e1;
+
+    box-shadow: 0 12px 25px rgba(15,23,42,.07);
+}
+
+
+/* Ikon fitur */
+
+.feature-icon {
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    width: 52px;
+    height: 52px;
+
+    background: #eff4ff;
+
+    border-radius: 13px;
+
+    font-size: 25px;
+
+    margin-bottom: 19px;
+}
+
+
+/* Judul fitur */
+
+.home-feature h4 {
+    color: #172554;
+
+    font-size: 16px;
+    font-weight: 750;
+
+    margin: 0 0 11px;
+}
+
+
+/* Deskripsi fitur */
+
+.home-feature p {
+    color: #64748b;
+
+    font-size: 13px;
+    line-height: 1.8;
+
+    margin: 0;
+}
+
+
+/* ==================================================
+   9. INFORMASI / CTA
+================================================== */
+
+.home-information {
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 20px;
+
+    width: 100%;
+
+    margin-top: 25px;
+
+    padding: 25px 28px;
+
+    background: #f0f5ff;
+
+    border: 1px solid #dbeafe;
+
+    border-radius: 15px;
+}
+
+.home-information h4 {
+    color: #172554;
+
+    font-size: 17px;
+    font-weight: 750;
+
+    margin: 0 0 8px;
+}
+
+.home-information p {
+    color: #64748b;
+
+    font-size: 13px;
+    line-height: 1.7;
+
+    margin: 0;
+}
+
+.home-information a {
+    flex-shrink: 0;
+
+    color: #234b87;
+
+    font-size: 14px;
+    font-weight: 750;
+
+    text-decoration: none;
+
+    transition: .2s ease;
+}
+
+.home-information a:hover {
+    color: #14295c;
+    text-decoration: underline;
+}
+
+
+/* ==================================================
+   10. FLASH MESSAGE
+================================================== */
+
+.home-page .flash {
+    margin-bottom: 20px;
+}
+
+
+/* ==================================================
+   11. RESPONSIVE TABLET
+================================================== */
+
+@media (max-width: 1000px) {
+
+    body.home-landing > main {
+        padding: 30px 24px !important;
+    }
+
+    .home-hero {
+        grid-template-columns: 1.3fr .7fr;
+
+        padding: 40px 35px;
+
+        min-height: 380px;
+    }
+
+    .hero-content h2 {
+        font-size: 30px;
+    }
+
+    .visual-card {
+        width: 210px;
+        min-height: 200px;
+    }
+
+    .home-features {
+        gap: 14px;
+    }
+
+    .home-feature {
+        padding: 22px 18px;
+    }
+}
+
+
+/* ==================================================
+   12. RESPONSIVE TABLET KECIL
+================================================== */
+
+@media (max-width: 768px) {
+
+    body.home-landing > main {
+        padding: 24px 18px !important;
+    }
+
+    .home-hero {
+        grid-template-columns: 1fr;
+
+        padding: 38px 28px;
+
+        min-height: auto;
+    }
+
+    .hero-visual {
+        display: none;
+    }
+
+    .hero-content h2 {
+        font-size: 29px;
+    }
+
+    .home-features {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .home-section {
+        padding: 24px 20px;
+    }
+}
+
+
+/* ==================================================
+   13. RESPONSIVE MOBILE
+================================================== */
+
+@media (max-width: 550px) {
+
+    body.home-landing > main {
+        padding: 18px 14px !important;
+    }
+
+    .home-hero {
+        padding: 30px 22px;
+
+        border-radius: 15px;
+    }
+
+    .hero-label {
+        font-size: 10px;
+
+        margin-bottom: 17px;
+    }
+
+    .hero-content h2 {
+        font-size: 25px;
+        line-height: 1.35;
+    }
+
+    .hero-content p {
+        font-size: 13px;
+        line-height: 1.8;
+    }
+
+    .hero-buttons {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .home-btn {
+        width: 100%;
+
+        padding: 13px 16px;
+    }
+
+    .home-section {
+        margin-top: 25px;
+
+        padding: 22px 17px;
+    }
+
+    .home-section-heading h3 {
+        font-size: 20px;
+    }
+
+    .home-features {
+        grid-template-columns: 1fr;
+
+        gap: 14px;
+    }
+
+    .home-feature {
+        padding: 22px 19px;
+    }
+
+    .home-information {
+        flex-direction: column;
+
+        align-items: flex-start;
+
+        padding: 22px 20px;
+    }
+
+    .home-information a {
+        margin-top: 5px;
+    }
+}
+
+
+/* ==================================================
+   14. RESPONSIVE MOBILE KECIL
+================================================== */
+
+@media (max-width: 360px) {
+
+    .hero-content h2 {
+        font-size: 22px;
+    }
+
+    .home-hero {
+        padding: 25px 18px;
+    }
+
+    .home-section {
+        padding: 18px 14px;
+    }
+}
+
+/* ==========================================
+   BACKGROUND LOGO POLINEMA
+========================================== */
+
+.home-hero {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/* Logo Polinema sebagai watermark */
+
+.home-hero::after {
+    content: "";
+    position: absolute;
+
+    width: 420px;
+    height: 420px;
+
+    right: 5%;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    background-image: url("../img/logo.png");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+
+    opacity: 0.35;
+    z-index: 0;
+
+    pointer-events: none;
+}
+
+/* Pastikan tulisan dan ilustrasi tetap di depan */
+.hero-content,
+.hero-visual {
+    position: relative;
+    z-index: 2;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .home-hero::after {
+        width: 280px;
+        height: 280px;
+
+        right: -30px;
+        top: 50%;
+
+        opacity: 0.07;
+    }
+}
+
+/* HAPUS KARTU ILUSTRASI HERO */
+.hero-visual {
+    display: none !important;
+}
+
+/* Gunakan seluruh ruang hero untuk teks */
+.home-hero {
+    grid-template-columns: 1fr !important;
+}
+
+.hero-content {
+    max-width: 850px;
+}
+
+
