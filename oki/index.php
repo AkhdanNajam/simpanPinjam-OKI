@@ -76,11 +76,11 @@ $tersedia = barang_tersedia((int)$user['org'], 3);
     </a>
  </div>
  <div class="table-responsive">
-  <table>
+  <table class="tabel-peminjaman">
    <thead><tr><th>#</th><th>Barang</th><th>Peminjam &rarr; Pemilik</th><th>Tanggal</th><th>Status</th></tr></thead>
    <tbody>
    <?php if (!$terbaru): ?>
-    <tr><td colspan="5">Belum ada peminjaman.</td></tr>
+    <tr><td colspan="4">Belum ada peminjaman.</td></tr>
    <?php else: foreach ($terbaru as $p): ?>
     <tr>
      <td><?php echo (int)$p['id']; ?></td>

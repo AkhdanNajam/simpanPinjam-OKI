@@ -23,7 +23,7 @@ function pilih_kondisi(array $opsi): string {
 
 function tabel_pinjam(array $rows, string $mode, array $KOND): void { ?>
  <div class="table-responsive">
- <table>
+ <table class="tabel-peminjaman">
  <thead><tr><th>#</th>
     <th>Barang</th>
     <th><?php echo $mode === 'masuk' ? 'Peminjam' : ($mode === 'keluar' ? 'Pemilik' : 'Peminjam → Pemilik'); ?></th>
