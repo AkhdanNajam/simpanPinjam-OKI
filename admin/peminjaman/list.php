@@ -97,10 +97,7 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void {
                             <?php endif; ?>
                         </td>
                         <td>
-                            <a href="<?php echo BASE_URL; ?>/admin/peminjaman/detail.php?id=<?php echo $id; ?>"
-                               class="btn-icon btn-detail"
-                               title="Detail"
-                               aria-label="Detail">
+                            <a href="detail.php?id=<?php echo $id; ?>" class="btn-icon btn-detail" title="Detail" aria-label="Detail">
                                 <i class="bi-info-circle"></i>
                             </a>
                         </td>
