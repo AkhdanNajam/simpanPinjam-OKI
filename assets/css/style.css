@@ -40,7 +40,7 @@ footer p { margin: 0 0 .5rem; text-align: center; }
   body.app nav a:hover, body.app nav form.nav-logout button:hover { background: rgba(255,255,255,.09); color: #fff; text-decoration: none; }
   body.app nav a.aktif { background: rgba(255,255,255,.14); box-shadow: inset 3px 0 0 var(--kuning); }
   body.app :focus-visible { outline-color: #9db8ff; }
-  body.app .akun { display: block; margin-top: auto; padding: 1rem .5rem 0; border-top: 1px solid rgba(255,255,255,.15); font-size: .85rem; color: #aab8e6; }
+  body.app .akun { display: block; margin-top: auto; padding: 1rem .5rem 0; font-size: .85rem; color: #aab8e6; }
   body.app .akun strong { display: block; color: #fff; font-size: .9rem; }
 }
 
@@ -668,4 +668,9 @@ a.btn-icon { text-decoration: none; }
     width: 290px;
     margin: 0;
     flex-shrink: 0;
+}
+
+.tabel-peminjaman thead th:first-child,
+.tabel-peminjaman tbody td:first-child {
+    display: none;
 }

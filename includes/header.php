@@ -92,32 +92,40 @@ $notifLabel = 'Notifikasi' . ($jumlahNotif ? ' <span class="pill">' . (int)$juml
 <?php echo nav_link($base, 'notifikasi.php', $notifLabel); ?>
 <?php echo nav_link($base, 'profil.php', 'Profil'); ?>
    </ul>
+   
+    <!-- Bagian Bawah: Info Akun, Garis Pemisah, dan Logout -->
+    <div style="margin-top: auto; width: 100%;">
 
-   <!-- Bagian Bawah: Tombol Log out, Garis Pemisah, dan Info Akun -->
-   <div style="margin-top: auto; width: 100%;">
-       <?php if ($user): ?>
-       <ul style="list-style: none; padding: 0; margin: 0;">
-        <li>
-         <form method="post" action="<?php echo $base; ?>logout.php" class="inline nav-logout" style="margin: 0;">
-          <?php echo csrf_field(); ?>
-          <button type="submit" style="width: 100%; text-align: left; background: transparent; border: none; color: inherit; cursor: pointer; padding: 10px 15px; border-radius: 6px; transition: background 0.2s;" onmouseover="this.style.background='rgba(255, 255, 255, 0.1)'" onmouseout="this.style.background='transparent'">Log out</button>
-         </form>
-        </li>
-       </ul>
-       <?php endif; ?>
-
-       <hr style="border: none; border-top: 1px solid rgba(255, 255, 255, 0.2); margin: 5px 0;">
-
-       <div class="akun" style="padding: 10px 15px 15px 15px;">
+    <!-- Info Akun -->
+    <div class="akun" style="padding: 10px 15px 15px 15px;">
         <?php if ($user): ?>
-         <strong><?php echo e($user['nama'] ?? ''); ?></strong><br>
-         <small><?php echo $user['role'] === 'admin' ? 'Admin' : 'OKI'; ?></small>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <strong><?php echo e($user['nama'] ?? ''); ?></strong>
+                <small><?php echo $user['role'] === 'admin' ? 'Admin' : 'OKI'; ?></small>
+            </div>
         <?php else: ?>
-         <strong>Pengunjung</strong><br>
-         <small>Belum login</small>
+            <strong>Pengunjung</strong><br>
+            <small>Belum login</small>
         <?php endif; ?>
-       </div>
-   </div>
+    </div>
+
+        <!-- Garis Pemisah -->
+        <hr style="border: none; border-top: 1px solid rgba(255, 255, 255, 0.2); margin: 5px 0;">
+
+        <!-- Tombol Logout -->
+        <?php if ($user): ?>
+        <ul style="list-style: none; padding: 0; margin: 0;">
+            <li>
+                <form method="post" action="<?php echo $base; ?>logout.php" class="inline nav-logout" style="margin: 0;">
+                    <?php echo csrf_field(); ?>
+                    <button type="submit" style="width: 100%; text-align: left; background: transparent; border: none; color: inherit; cursor: pointer; padding: 10px 15px; border-radius: 6px; transition: background 0.2s;" onmouseover="this.style.background='rgba(255, 255, 255, 0.1)'" onmouseout="this.style.background='transparent'">Log out</button>
+                </form>
+            </li>
+        </ul>
+        <?php endif; ?>
+
+    </div>
+</nav>
 </nav>
  </header>
  <main>

@@ -88,11 +88,11 @@ $qs = http_build_query(['bulan' => $bulan, 'jenis' => $jenis, 'kategori' => $kat
 
  <h3>Rincian</h3>
  <div class="table-responsive">
- <table>
+ <table class="tabel-peminjaman">
  <thead><tr><th>#</th><th>Tanggal</th><th>Barang</th><th>Peminjam</th><th>Pemilik</th><th>Keperluan</th><th>Kembali</th><th>Status</th></tr></thead>
  <tbody>
  <?php if (!$rows): ?>
- <tr><td colspan="8">Tidak ada peminjaman pada periode ini.</td></tr>
+ <tr><td colspan="7">Tidak ada peminjaman pada periode ini.</td></tr>
  <?php else: foreach ($rows as $r): ?>
  <tr>
  <td><?php echo (int)$r['id']; ?></td>
