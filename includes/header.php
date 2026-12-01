@@ -136,6 +136,5 @@ $notifLabel = 'Notifikasi' . ($jumlahNotif ? ' <span class="pill">' . (int)$juml
 
     </div>
 </nav>
-</nav>
  </header>
  <main>
