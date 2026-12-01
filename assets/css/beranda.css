@@ -743,3 +743,20 @@ body.home-landing .home-page {
 }
 
 
+
+
+/* HALAMAN PENGUNJUNG - NAVBAR PUBLIK */
+body.visitor-landing{display:block!important;min-height:100vh;margin:0!important;padding:0!important;overflow-x:hidden;background:#f8fafc}
+body.visitor-landing>header{position:relative!important;display:flex!important;align-items:center;justify-content:space-between;gap:24px;width:100%!important;min-height:76px;padding:12px clamp(18px,5vw,64px)!important;background:#14295c;color:#fff;box-shadow:0 3px 14px rgba(15,23,42,.12);z-index:5}
+body.visitor-landing>header h1{display:flex;align-items:center;gap:10px;margin:0;color:#fff;font-size:19px}
+body.visitor-landing>header h1 .logo{width:42px;height:42px;object-fit:contain}
+body.visitor-landing>header h1 small{display:block;font-size:11px;font-weight:500}
+body.visitor-landing>header .nav-toggle-label{display:none}
+body.visitor-landing>header nav{position:static!important;display:flex!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;background:transparent!important;box-shadow:none!important}
+body.visitor-landing>header nav ul{display:flex;align-items:center;gap:8px;margin:0;padding:0;list-style:none}
+body.visitor-landing>header nav ul li a{display:block;padding:10px 13px;color:#fff;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600}
+body.visitor-landing>header nav ul li a:hover,body.visitor-landing>header nav ul li a.aktif{background:rgba(255,255,255,.14)}
+body.visitor-landing>header nav>div{display:none!important}
+body.visitor-landing>main{display:block!important;width:100%!important;max-width:100%!important;margin:0 auto!important;padding:40px 30px!important;box-sizing:border-box!important}
+body.visitor-landing>footer{margin:0!important;padding:22px 30px!important;text-align:center}
+@media(max-width:700px){body.visitor-landing>header{align-items:flex-start;flex-wrap:wrap;padding:12px 18px!important}body.visitor-landing>header nav{width:100%!important;overflow-x:auto}body.visitor-landing>header nav ul{width:max-content;gap:2px}body.visitor-landing>header nav ul li a{padding:9px 10px;white-space:nowrap;font-size:12px}body.visitor-landing>main{padding:22px 14px!important}}
