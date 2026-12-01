@@ -69,38 +69,32 @@ $notifLabel = 'Notifikasi' . ($jumlahNotif ? ' <span class="pill">' . (int)$juml
 <?php endif; ?>
 </head>
 <!-- Class selalu "app": tamu dan user login memakai layout sidebar yang sama -->
-<body class="app<?php echo basename($_SERVER['SCRIPT_NAME']) === 'index.php' ? ' home-landing' : ''; ?>">
+<body class="app<?php echo !$user ? ' visitor-landing' : ''; ?>">
  <header>
   <h1><img src="<?php echo $base; ?>assets/img/logo.png" alt="" class="logo"><span>Pinjam OKI<small>Polinema</small></span></h1>
   <button type="button" id="nav-toggle-btn" class="nav-toggle-label" aria-label="Menu">&#9776;</button>
   <nav>
    <ul>
-    <!-- Menu utama yang selalu tampil -->
-    <?php echo nav_link($base, 'index.php', 'Beranda'); ?>
-
-<!-- Menu Khusus Admin -->
-<?php if ($user && $user['role'] === 'admin'): ?>
-    <?php echo nav_link($base, 'admin/organisasi/list.php', 'Daftar OKI'); ?>
-    <?php echo nav_link($base, 'admin/barang/list.php', 'Daftar Barang'); ?>
-    <?php echo nav_link($base, 'admin/peminjaman/list.php', 'Daftar Peminjaman'); ?>
-    <?php echo nav_link($base, 'admin/kategori/list.php', 'Kategori'); ?>
+    <?php if (!$user): ?>
+        <?php echo nav_link($base, 'pengunjung/index.php', 'Beranda'); ?>
+        <?php echo nav_link($base, 'katalog/list.php', 'Katalog Barang', ['katalog/']); ?>
+        <li><a href="<?php echo $base; ?>login.php">Masuk</a></li>
+    <?php else: ?>
+        <?php echo nav_link($base, $user['role'] === 'admin' ? 'admin/index.php' : 'oki/index.php', 'Dashboard'); ?>
+        <?php if ($user['role'] === 'admin'): ?>
+            <?php echo nav_link($base, 'admin/organisasi/list.php', 'Daftar OKI'); ?>
+            <?php echo nav_link($base, 'admin/barang/list.php', 'Daftar Barang'); ?>
+            <?php echo nav_link($base, 'admin/peminjaman/list.php', 'Daftar Peminjaman'); ?>
+            <?php echo nav_link($base, 'admin/kategori/list.php', 'Kategori'); ?>
+        <?php elseif ($user['role'] === 'oki'): ?>
+            <?php echo nav_link($base, 'oki/peminjaman/list.php', 'Daftar Peminjaman', ['peminjaman/']); ?>
+            <?php echo nav_link($base, 'oki/barang/saya.php', 'Barang Saya'); ?>
+        <?php endif; ?>
+        <?php echo nav_link($base, 'katalog/list.php', 'Katalog Barang', ['katalog/']); ?>
+        <?php echo nav_link($base, 'laporan/peminjaman.php', 'Laporan'); ?>
+        <?php echo nav_link($base, 'notifikasi.php', $notifLabel); ?>
+        <?php echo nav_link($base, 'profil.php', 'Profil'); ?>
     <?php endif; ?>
-
-<!-- Menu Khusus OKI -->
-<?php if ($user && $user['role'] === 'oki'): ?>
-    <?php echo nav_link(
-    $base,
-    'oki/peminjaman/list.php',
-    'Daftar Peminjaman',
-    ['peminjaman/']
-); ?>
-    <?php echo nav_link($base, 'oki/barang/saya.php', 'Barang Saya'); ?>
-    <?php endif; ?>
-
-<!-- Menu Umum -->
-<?php echo nav_link($base, 'laporan/peminjaman.php', 'Laporan'); ?>
-<?php echo nav_link($base, 'notifikasi.php', $notifLabel); ?>
-<?php echo nav_link($base, 'profil.php', 'Profil'); ?>
    </ul>
    
     <!-- Bagian Bawah: Info Akun, Garis Pemisah, dan Logout -->
