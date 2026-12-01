@@ -760,3 +760,21 @@ body.visitor-landing>header nav>div{display:none!important}
 body.visitor-landing>main{display:block!important;width:100%!important;max-width:100%!important;margin:0 auto!important;padding:40px 30px!important;box-sizing:border-box!important}
 body.visitor-landing>footer{margin:0!important;padding:22px 30px!important;text-align:center}
 @media(max-width:700px){body.visitor-landing>header{align-items:flex-start;flex-wrap:wrap;padding:12px 18px!important}body.visitor-landing>header nav{width:100%!important;overflow-x:auto}body.visitor-landing>header nav ul{width:max-content;gap:2px}body.visitor-landing>header nav ul li a{padding:9px 10px;white-space:nowrap;font-size:12px}body.visitor-landing>main{padding:22px 14px!important}}
+/* Footer halaman pengunjung */
+body.visitor-landing > footer {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 22px 15px !important;
+    text-align: center !important;
+}
+
+body.visitor-landing > footer p {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    text-align: center !important;
+}
