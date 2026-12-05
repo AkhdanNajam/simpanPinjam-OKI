@@ -6,8 +6,8 @@ $flash = get_flash();
 $admin = $user && $user['role'] === 'admin';
 $oki = $user && $user['role'] === 'oki';
 
-// Filter pencarian (GET): nama/deskripsi, kategori, jenis OKI pemilik, rentang tanggal, hanya yang tersedia.
-$hari = date('Y-m-d');
+// Filter pencarian (GET): nama/kode/deskripsi, kategori, jenis OKI pemilik, rentang tanggal, hanya yang tersedia.
+$hari = hari_ini();
 $dari = get_str('dari');
 $sampai = get_str('sampai');
 if (!tgl_valid($dari)) $dari = $hari;
@@ -18,7 +18,7 @@ $f = ['q' => get_str('q'), 'kategori' => (int)get_str('kategori'), 'jenis' => $j
       'dari' => $dari, 'sampai' => $sampai, 'ada' => get_str('ada') === '1'];
 $katalog = cari_barang($f, $admin);
 $rentang = $dari === $sampai ? tgl_id($dari) : tgl_id($dari) . ' – ' . tgl_id($sampai);
-$colspanKosong = $admin ? 9 : 8;
+$colspanKosong = $admin ? 10 : 9;
 ?>
 <section>
  <div class="judul-bar">
@@ -30,8 +30,8 @@ $colspanKosong = $admin ? 9 : 8;
  <?php endif; ?>
 
  <form method="get" action="list.php" class="filter-bar">
-  <div><label for="q">Nama / deskripsi</label>
-  <input type="text" id="q" name="q" value="<?php echo e($f['q']); ?>" placeholder="mis. proyektor"></div>
+  <div><label for="q">Nama / kode / deskripsi</label>
+  <input type="text" id="q" name="q" value="<?php echo e($f['q']); ?>" placeholder="mis. proyektor atau HMTI-PRY-001"></div>
 
   <div><label for="kategori">Kategori</label>
   <select id="kategori" name="kategori">
@@ -63,28 +63,30 @@ $colspanKosong = $admin ? 9 : 8;
   <div class="filter-cek"><label><input type="checkbox" name="ada" value="1" <?php echo $f['ada'] ? 'checked' : ''; ?>> Hanya yang tersedia</label></div>
  </form>
 
- <p class="catatan">Menampilkan <?php echo count($katalog); ?> barang. Ketersediaan dihitung untuk <?php echo e($rentang); ?>.<?php if (!$user): ?> <a href="../login.php">Login</a> untuk mengajukan peminjaman.<?php endif; ?></p>
+ <p class="catatan">Menampilkan <?php echo count($katalog); ?> unit barang. Ketersediaan dihitung untuk <?php echo e($rentang); ?>.<?php if (!$user): ?> <a href="../login.php">Login</a> untuk mengajukan peminjaman.<?php endif; ?></p>
 
  <div class="table-responsive">
  <table class="tabel-katalog">
   <colgroup>
-   <col style="width:8%">
-   <col style="width:<?php echo $admin ? 21 : 23; ?>%">
-   <col style="width:13%">
-   <col style="width:12%">
-   <col style="width:9%">
-   <col style="width:8%">
-   <col style="width:10%">
-   <?php if ($admin): ?><col style="width:9%"><?php endif; ?>
-   <col style="width:<?php echo $admin ? 10 : 17; ?>%">
+   <col style="width:<?php echo $admin ? 7 : 7; ?>%">
+   <col style="width:<?php echo $admin ? 9 : 10; ?>%">
+   <col style="width:<?php echo $admin ? 17 : 20; ?>%">
+   <col style="width:<?php echo $admin ? 11 : 12; ?>%">
+   <col style="width:<?php echo $admin ? 11 : 12; ?>%">
+   <col style="width:<?php echo $admin ? 9 : 10; ?>%">
+   <col style="width:<?php echo $admin ? 6 : 7; ?>%">
+   <col style="width:<?php echo $admin ? 9 : 10; ?>%">
+   <?php if ($admin): ?><col style="width:8%"><?php endif; ?>
+   <col style="width:<?php echo $admin ? 13 : 12; ?>%">
   </colgroup>
   <thead>
    <tr>
     <th>Foto</th>
+    <th>Kode</th>
     <th>Nama Barang</th>
     <th>Kategori</th>
     <th>Pemilik</th>
-    <th class="tengah">Tersedia</th>
+    <th class="tengah">Ketersediaan</th>
     <th class="tengah">Maks. hari</th>
     <th>Kondisi</th>
     <?php if ($admin): ?><th>Status</th><?php endif; ?>
@@ -96,12 +98,14 @@ $colspanKosong = $admin ? 9 : 8;
    <tr><td colspan="<?php echo $colspanKosong; ?>">Tidak ada barang yang cocok.</td></tr>
   <?php else: foreach ($katalog as $b): ?>
    <?php
-    $aktif = $b['status'] === 'aktif';
+    // Setiap baris = satu unit fisik. 'tersedia' (0/1) sudah memperhitungkan status unit dan jadwal pada rentang tanggal.
+    $aktif = $b['status'] !== 'nonaktif';
+    $bisa = (int)$b['tersedia'] === 1;
     $lbl = $aktif ? 'Nonaktifkan' : 'Aktifkan';
+    // Unit bebas -> tersedia; status tersedia tetapi bentrok jadwal -> terjadwal; selain itu ikut status unit.
+    $ket = $bisa ? 'tersedia' : ($b['status'] === 'tersedia' ? 'terjadwal' : $b['status']);
+    // foto_url sudah berupa URL penuh atau path relatif yang disesuaikan oleh data.php
     $srcFoto = $b['foto_url'] ?? '';
-    if ($srcFoto !== '' && !preg_match('#^(https?://|\.\./|/)#i', $srcFoto)) {
-        $srcFoto = '../' . ltrim($srcFoto, '/');
-    }
    ?>
    <tr>
     <td>
@@ -121,14 +125,16 @@ $colspanKosong = $admin ? 9 : 8;
       </div>
      <?php endif; ?>
     </td>
+    <td><code><?php echo e($b['kode']); ?></code></td>
     <td>
      <?php echo e($b['nama']); ?>
-     <?php if ($b['deskripsi'] !== ''): ?><small class="catatan"><?php echo e($b['deskripsi']); ?></small><?php endif; ?>
+     <?php if (!empty($b['deskripsi'])): ?><small class="catatan"><?php echo e($b['deskripsi']); ?></small><?php endif; ?>
+     <?php if (!empty($b['lokasi'])): ?><small class="catatan">Lokasi: <?php echo e($b['lokasi']); ?></small><?php endif; ?>
     </td>
     <td><?php echo e($b['kategori']); ?></td>
     <td><?php echo e($b['org_nama']); ?></td>
-    <td class="tengah"><?php echo (int)$b['tersedia']; ?> / <?php echo (int)$b['total']; ?></td>
-    <td class="tengah"><?php echo (int)$b['maks']; ?></td>
+    <td class="tengah"><?php echo badge($ket); ?></td>
+    <td class="tengah"><?php echo !empty($b['maks']) ? (int)$b['maks'] : '–'; ?></td>
     <td><?php echo e(ucfirst(str_replace('_', ' ', $b['kondisi']))); ?></td>
     <?php if ($admin): ?><td><?php echo badge($b['status']); ?></td><?php endif; ?>
     <td class="kolom-aksi">
@@ -136,9 +142,9 @@ $colspanKosong = $admin ? 9 : 8;
       <a href="detail.php?id=<?php echo (int)$b['id']; ?>" class="btn-icon btn-detail" title="Lihat Detail" aria-label="Lihat Detail"><i class="bi-info-circle"></i></a>
       <a href="kalender.php?id=<?php echo (int)$b['id']; ?>" class="btn-icon btn-kalender" title="Kalender" aria-label="Kalender"><i class="bi bi-calendar-event"></i></a>
 
-      <?php if ($oki && $user['org'] !== $b['org'] && $aktif && $b['tersedia'] > 0): ?>
+      <?php if ($oki && $user['org'] !== $b['org'] && $bisa): ?>
        <a class="btn-icon btn-ajukan" href="../oki/peminjaman/ajukan.php?id=<?php echo (int)$b['id']; ?>&amp;dari=<?php echo e($dari); ?>&amp;sampai=<?php echo e($sampai); ?>" title="Ajukan Pinjam" aria-label="Ajukan Pinjam"><i class="bi bi-box-arrow-in-right"></i></a>
-      <?php elseif (!$user && $aktif && $b['tersedia'] > 0): ?>
+      <?php elseif (!$user && $bisa): ?>
        <a class="btn-icon btn-ajukan" href="../login.php" title="Login untuk Meminjam" aria-label="Login untuk Meminjam"><i class="bi bi-box-arrow-in-right"></i></a>
       <?php elseif ($admin): ?>
        <form method="post" action="<?php echo $base; ?>admin/barang/proses_aksi.php" class="inline" data-konfirmasi="<?php echo $lbl; ?> barang ini?"><?php echo csrf_field(); ?>

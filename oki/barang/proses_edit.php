@@ -1,9 +1,9 @@
-
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) session_start();
 
 require_once __DIR__ . '/../../includes/config.php';
 require_once __DIR__ . '/../../includes/data.php';
+require_once __DIR__ . '/../../includes/foto.php';
 
 $user = require_login(['oki']);
 
@@ -30,100 +30,67 @@ if (!$b || $b['org'] !== $user['org']) {
 
 $balik = 'oki/barang/edit.php?id=' . $id;
 
-$nama = trim($_POST['nama'] ?? '');
+$kode      = strtoupper(trim($_POST['kode'] ?? ''));
+$nama      = trim($_POST['nama'] ?? '');
 $deskripsi = trim($_POST['deskripsi'] ?? '');
-$kategori = trim($_POST['kategori'] ?? '');
-$jumlah = $_POST['jumlah'] ?? '';
-$maks = $_POST['maks'] ?? '';
-$kondisi = trim($_POST['kondisi'] ?? '');
-$lokasi = trim($_POST['lokasi'] ?? '');
+$kategori  = trim($_POST['kategori'] ?? '');
+$pj_nama   = trim($_POST['pj_nama'] ?? '');
+$pj_telp   = trim($_POST['pj_telp'] ?? '');
+$maks      = $_POST['maks'] ?? '';
+$kondisi   = trim($_POST['kondisi'] ?? '');
+$lokasi    = trim($_POST['lokasi'] ?? '');
 
-$fotoFile = $_FILES['foto'] ?? null;
-$fotoPath = null;
-$formatFoto = null;
 $errors = [];
 
-if ($nama === '') $errors[] = "Nama barang wajib diisi.";
-if (mb_strlen($nama) > 150) $errors[] = "Nama barang maksimal 150 karakter.";
-if (mb_strlen($deskripsi) > 500) $errors[] = "Deskripsi maksimal 500 karakter.";
-if (mb_strlen($lokasi) > 150) $errors[] = "Lokasi maksimal 150 karakter.";
+if ($kode === '') $errors[] = 'Kode barang wajib diisi.';
+elseif (mb_strlen($kode) > 50) $errors[] = 'Kode barang maksimal 50 karakter.';
+elseif (!preg_match('/^[A-Z0-9][A-Z0-9_.\-]*$/', $kode)) $errors[] = 'Kode barang hanya boleh huruf, angka, titik, garis bawah, dan strip.';
+elseif (kode_barang_ada($kode, $id)) $errors[] = 'Kode barang sudah dipakai unit lain.';
+
+if ($nama === '') $errors[] = 'Nama barang wajib diisi.';
+if (mb_strlen($nama) > 100) $errors[] = 'Nama barang maksimal 100 karakter.';
+if (mb_strlen($deskripsi) > 500) $errors[] = 'Deskripsi maksimal 500 karakter.';
+if (mb_strlen($lokasi) > 150) $errors[] = 'Lokasi maksimal 150 karakter.';
 
 if (!int_positif($kategori) || !kategori_ada((int)$kategori)) {
-    $errors[] = "Pilih kategori yang tersedia.";
+    $errors[] = 'Pilih kategori yang tersedia.';
 }
 
-if (!int_positif($jumlah)) {
-    $errors[] = "Jumlah total minimal 1.";
-}
+if ($pj_nama === '') $errors[] = 'Nama penanggung jawab wajib diisi.';
+if (mb_strlen($pj_nama) > 100) $errors[] = 'Nama penanggung jawab maksimal 100 karakter.';
+if ($pj_telp === '') $errors[] = 'No. telepon penanggung jawab wajib diisi.';
+elseif (!preg_match('/^[0-9+()\s\-]{6,20}$/', $pj_telp)) $errors[] = 'No. telepon penanggung jawab tidak valid.';
 
 if (!int_positif($maks)) {
-    $errors[] = "Maksimal durasi pinjam minimal 1 hari.";
+    $errors[] = 'Maksimal durasi pinjam minimal 1 hari.';
 }
 
 if (!in_array($kondisi, $KONDISI, true)) {
-    $errors[] = "Kondisi tidak valid.";
+    $errors[] = 'Kondisi tidak valid.';
 }
 
 // Validasi foto baru
-if ($fotoFile && $fotoFile['error'] !== UPLOAD_ERR_NO_FILE) {
-    if ($fotoFile['error'] === UPLOAD_ERR_INI_SIZE ||
-        $fotoFile['error'] === UPLOAD_ERR_FORM_SIZE) {
-        $errors[] = "Ukuran foto maksimal 2 MB.";
-    } elseif ($fotoFile['error'] !== UPLOAD_ERR_OK) {
-        $errors[] = "Gagal mengunggah foto.";
-    } elseif (!is_uploaded_file($fotoFile['tmp_name'])) {
-        $errors[] = "File foto tidak valid.";
-    } elseif ($fotoFile['size'] > 2 * 1024 * 1024) {
-        $errors[] = "Ukuran foto maksimal 2 MB.";
-    } else {
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($fotoFile['tmp_name']);
-
-        $daftarFormat = [
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp'
-        ];
-
-        if (!isset($daftarFormat[$mime])) {
-            $errors[] = "Format foto harus JPG, PNG, atau WEBP.";
-        } else {
-            $formatFoto = $daftarFormat[$mime];
-        }
-    }
-}
+$fotoFile = $_FILES['foto'] ?? null;
+[$galatFoto, $mimeFoto, $extFoto] = validasi_foto_upload($fotoFile);
+if ($galatFoto !== null) $errors[] = $galatFoto;
 
 // Jika ada kesalahan, kembali ke halaman edit
 if ($errors) {
     set_flash('error', implode(' ', $errors));
-
-    $_SESSION['old'] = compact(
-        'nama', 'deskripsi', 'kategori',
-        'jumlah', 'maks', 'kondisi', 'lokasi'
-    );
-
+    $_SESSION['old'] = compact('kode', 'nama', 'deskripsi', 'kategori', 'pj_nama', 'pj_telp', 'maks', 'kondisi', 'lokasi');
     redirect($balik);
 }
 
 // Simpan file foto baru jika dipilih
-if ($formatFoto !== null) {
-    $folder = __DIR__ . '/../../uploads/barang/';
-
-    if (!is_dir($folder) &&
-        !mkdir($folder, 0755, true) &&
-        !is_dir($folder)) {
-        set_flash('error', 'Folder foto gagal dibuat.');
+$urlFoto = null;
+if ($mimeFoto !== null) {
+    try {
+        $urlFoto = simpan_foto_upload($fotoFile['tmp_name'], $mimeFoto, $extFoto);
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
+        set_flash('error', $e->getMessage());
         redirect($balik);
     }
-
-    $namaFoto = bin2hex(random_bytes(16)) . '.' . $formatFoto;
-
-    if (!move_uploaded_file($fotoFile['tmp_name'], $folder . $namaFoto)) {
-        set_flash('error', 'Gagal menyimpan foto barang.');
-        redirect($balik);
-    }
-
-    $fotoPath = 'uploads/barang/' . $namaFoto;
 }
 
 // Simpan perubahan ke database
@@ -131,43 +98,36 @@ try {
     $galat = ubah_barang(
         $id,
         (int)$kategori,
+        $kode,
         $nama,
         $deskripsi,
-        (int)$jumlah,
+        $pj_nama,
+        $pj_telp,
         (int)$maks,
         $kondisi,
-        $lokasi,
-        $fotoPath
+        $lokasi
     );
 
     if ($galat !== null) {
-        throw new RuntimeException($galat);
+        hapus_file_foto_lokal($urlFoto);
+        set_flash('error', $galat);
+        $_SESSION['old'] = compact('kode', 'nama', 'deskripsi', 'kategori', 'pj_nama', 'pj_telp', 'maks', 'kondisi', 'lokasi');
+        redirect($balik);
     }
 
-    // Hapus foto lama setelah database berhasil diperbarui
-    if ($fotoPath !== null && !empty($b['foto'])) {
-        $fotoLama = __DIR__ . '/../../' . $b['foto'];
-
-        if (is_file($fotoLama)) {
-            unlink($fotoLama);
-        }
+    // Foto baru menjadi foto utama, foto utama yang lama dihapus
+    if ($urlFoto !== null) {
+        tambah_foto($id, $urlFoto, true);
+        if (!empty($b['id_foto'])) hapus_foto((int)$b['id_foto']);
     }
 
     set_flash('success', 'Data barang berhasil diperbarui.');
     redirect('oki/barang/saya.php');
 
 } catch (Throwable $e) {
-    // Hapus foto baru jika penyimpanan database gagal
-    if ($fotoPath !== null) {
-        $fotoBaru = __DIR__ . '/../../' . $fotoPath;
-
-        if (is_file($fotoBaru)) {
-            unlink($fotoBaru);
-        }
-    }
-
+    hapus_file_foto_lokal($urlFoto);
     error_log($e->getMessage());
 
-    set_flash('error', $e->getMessage());
+    set_flash('error', 'Data barang gagal diperbarui. Silakan coba lagi.');
     redirect($balik);
 }

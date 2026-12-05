@@ -1,110 +1,103 @@
 <?php
-ob_start();
+// includes/foto.php
+// Helper upload foto barang. Database hanya menyimpan URL / path relatif (foto_barang.url_foto).
+//
+// Penyimpanan otomatis memilih:
+//   - Cloudinary, jika environment variable CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY,
+//     dan CLOUDINARY_API_SECRET terisi (dipakai saat deploy di Render) -> URL https://...
+//   - Folder lokal uploads/barang/ (dipakai saat development di Laragon) -> 'uploads/barang/xxx.jpg'
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+const FOTO_MAKS_BYTE = 2 * 1024 * 1024; // 2 MB
+const FOTO_FORMAT = [
+    'image/jpeg' => 'jpg',
+    'image/png'  => 'png',
+    'image/webp' => 'webp',
+];
+
+// Validasi file dari $_FILES['foto'].
+// Mengembalikan [pesanGalat|null, mime|null, ext|null]. Tanpa file -> [null, null, null].
+function validasi_foto_upload(?array $file): array {
+    if (!$file || $file['error'] === UPLOAD_ERR_NO_FILE) return [null, null, null];
+
+    if ($file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE)
+        return ['Ukuran foto maksimal 2 MB.', null, null];
+    if ($file['error'] !== UPLOAD_ERR_OK)
+        return ['Gagal mengunggah foto.', null, null];
+    if (!is_uploaded_file($file['tmp_name']))
+        return ['File foto tidak valid.', null, null];
+    if ($file['size'] > FOTO_MAKS_BYTE)
+        return ['Ukuran foto maksimal 2 MB.', null, null];
+
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    if (!isset(FOTO_FORMAT[$mime]))
+        return ['Format foto harus JPG, PNG, atau WEBP.', null, null];
+    if (@getimagesize($file['tmp_name']) === false)
+        return ['File bukan gambar yang valid.', null, null];
+
+    return [null, $mime, FOTO_FORMAT[$mime]];
 }
 
-require_once __DIR__ . '/../../includes/config.php';
-require_once __DIR__ . '/../../includes/data.php';
-
-$idFoto   = filter_input(INPUT_GET, 'id_foto', FILTER_VALIDATE_INT);
-$idBarang = filter_input(INPUT_GET, 'id_barang', FILTER_VALIDATE_INT);
-if (!$idBarang) {
-    $idBarang = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+function cloudinary_aktif(): bool {
+    return getenv('CLOUDINARY_CLOUD_NAME') && getenv('CLOUDINARY_API_KEY') && getenv('CLOUDINARY_API_SECRET');
 }
 
-$user = user_now();
-$userOrg = (int)($user['org'] ?? 0);
-$isAdminFlag = (($user['role'] ?? '') === 'admin') ? 1 : 0;
+// Simpan file upload, kembalikan nilai untuk foto_barang.url_foto. Melempar RuntimeException bila gagal.
+function simpan_foto_upload(string $tmpPath, string $mime, string $ext): string {
+    if (cloudinary_aktif()) return upload_cloudinary($tmpPath, $mime);
 
-$row = null;
+    $folder = dirname(__DIR__) . '/uploads/barang/';
+    if (!is_dir($folder) && !mkdir($folder, 0755, true) && !is_dir($folder))
+        throw new RuntimeException('Folder foto gagal dibuat.');
 
-if ($idFoto && $idFoto > 0) {
-    $row = q_row("
-        select
-            encode(f.data_foto, 'base64') as foto_base64,
-            f.mime_type
-        from foto_barang f
-        join barang b on b.id_barang = f.id_barang
-        join organisasi o on o.id_organisasi = b.id_organisasi
-        where f.id_foto = :id_foto
-          and f.data_foto is not null
-          and (
-              (b.status = 'aktif' and o.status_verifikasi = 'terverifikasi')
-              or :is_admin = 1
-              or (:user_org > 0 and b.id_organisasi = :user_org)
-          )
-        limit 1
-    ", [
-        'id_foto'  => $idFoto,
-        'is_admin' => $isAdminFlag,
-        'user_org' => $userOrg,
+    $nama = bin2hex(random_bytes(16)) . '.' . $ext;
+    if (!move_uploaded_file($tmpPath, $folder . $nama))
+        throw new RuntimeException('Gagal menyimpan foto barang.');
+
+    return 'uploads/barang/' . $nama;
+}
+
+// Signed upload ke Cloudinary tanpa SDK. Mengembalikan secure_url.
+function upload_cloudinary(string $tmpPath, string $mime): string {
+    $cloud  = getenv('CLOUDINARY_CLOUD_NAME');
+    $key    = getenv('CLOUDINARY_API_KEY');
+    $secret = getenv('CLOUDINARY_API_SECRET');
+
+    $timestamp = time();
+    $folder    = 'simpinjam/barang';
+    $signature = sha1("folder={$folder}&timestamp={$timestamp}" . $secret);
+
+    $ch = curl_init("https://api.cloudinary.com/v1_1/{$cloud}/image/upload");
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST           => true,
+        CURLOPT_TIMEOUT        => 30,
+        CURLOPT_POSTFIELDS     => [
+            'file'      => new CURLFile($tmpPath, $mime),
+            'api_key'   => $key,
+            'timestamp' => $timestamp,
+            'folder'    => $folder,
+            'signature' => $signature,
+        ],
     ]);
-} elseif ($idBarang && $idBarang > 0) {
-    $row = q_row("
-        select
-            encode(f.data_foto, 'base64') as foto_base64,
-            f.mime_type
-        from foto_barang f
-        join barang b on b.id_barang = f.id_barang
-        join organisasi o on o.id_organisasi = b.id_organisasi
-        where f.id_barang = :id_barang
-          and f.data_foto is not null
-          and (
-              (b.status = 'aktif' and o.status_verifikasi = 'terverifikasi')
-              or :is_admin = 1
-              or (:user_org > 0 and b.id_organisasi = :user_org)
-          )
-        order by f.is_utama desc nulls last, f.id_foto asc
-        limit 1
-    ", [
-        'id_barang' => $idBarang,
-        'is_admin'  => $isAdminFlag,
-        'user_org'  => $userOrg,
-    ]);
-} else {
-    http_response_code(400);
-    exit('Parameter foto tidak valid.');
+    $response = curl_exec($ch);
+    $status   = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $error    = curl_error($ch);
+    curl_close($ch);
+
+    if ($response === false) throw new RuntimeException('Gagal menghubungi storage: ' . $error);
+
+    $data = json_decode($response, true);
+    if ($status !== 200 || empty($data['secure_url']))
+        throw new RuntimeException('Upload ke storage gagal: ' . ($data['error']['message'] ?? "HTTP {$status}"));
+
+    return $data['secure_url'];
 }
 
-if (!$row || empty($row['foto_base64'])) {
-    http_response_code(404);
-    exit('Foto tidak ditemukan.');
+// Hapus file lokal hasil simpan_foto_upload() (dipakai untuk membatalkan bila simpan database gagal).
+// URL eksternal (Cloudinary) dibiarkan.
+function hapus_file_foto_lokal(?string $url): void {
+    $url = trim((string)$url);
+    if ($url === '' || preg_match('#^https?://#i', $url)) return;
+    $file = dirname(__DIR__) . '/' . ltrim($url, '/');
+    if (is_file($file)) @unlink($file);
 }
-
-$mime = trim((string)($row['mime_type'] ?? ''));
-$base64 = preg_replace('/\s+/', '', (string)$row['foto_base64']);
-$foto = base64_decode($base64, true);
-
-if ($foto === false || strlen($foto) === 0) {
-    http_response_code(500);
-    exit('Gagal membaca data foto.');
-}
-
-if ($mime === '' && class_exists('finfo')) {
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime = (string)($finfo->buffer($foto) ?: '');
-}
-
-if (!in_array($mime, [
-    'image/jpeg',
-    'image/png',
-    'image/webp',
-    'image/gif',
-], true)) {
-    http_response_code(415);
-    exit('Format foto tidak didukung.');
-}
-
-while (ob_get_level() > 0) {
-    ob_end_clean();
-}
-
-header('Content-Type: ' . $mime);
-header('Content-Length: ' . strlen($foto));
-header('X-Content-Type-Options: nosniff');
-header('Cache-Control: private, max-age=300');
-
-echo $foto;
-exit;
