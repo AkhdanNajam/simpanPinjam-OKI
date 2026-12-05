@@ -2,171 +2,379 @@
 $page_title = "Detail Peminjaman";
 $wajib_login = ['admin', 'oki'];
 include __DIR__ . '/../../includes/header.php';
-$p = get_peminjaman((int)($_GET['id'] ?? 0));
 
-$id_peminjam = $user['peminjam'] ?? ($user['id_peminjam'] ?? 0);
-$org_id = $user['org'] ?? ($user['id_organisasi'] ?? ($_SESSION['org'] ?? 0));
+$id = (int)($_GET['id'] ?? 0);
+$p = get_peminjaman($id);
 
-// Definisikan hak akses pemilik barang atau admin
-$is_pemilik = ($user['role'] === 'admin' || (int)($p['id_organisasi_pemilik'] ?? 0) === (int)$org_id);
-$KOND = $KONDISI ?? ['Baik', 'Kurang Baik', 'Rusak'];
+if (!$p) {
+    set_flash('error', 'Peminjaman tidak ditemukan.');
+    redirect('oki/peminjaman/list.php');
+}
+
+$org_id = (int)($user['org'] ?? 0);
+
+$is_pemilik = (
+    $user['role'] === 'admin' ||
+    (int)$p['id_organisasi_pemilik'] === $org_id
+);
+
+$is_peminjam = (
+    $user['role'] === 'admin' ||
+    (int)$p['id_organisasi_peminjam'] === $org_id
+);
+
+if (!$is_pemilik && !$is_peminjam) {
+    set_flash('error', 'Anda tidak memiliki akses ke peminjaman ini.');
+    redirect('oki/peminjaman/list.php');
+}
+
+$KOND = $KONDISI ?? ['baik', 'rusak ringan', 'rusak berat'];
+
+$barang = item_peminjaman($p['id']);
+$riwayat_kembali = riwayat_pengembalian($p['id']);
+$riwayat_status = riwayat_peminjaman($p['id']);
+
+$total_barang = 0;
+$total_kembali = 0;
+$total_sisa = 0;
+
+foreach ($barang as $i) {
+    $total_barang += (int)$i['jumlah'];
+    $total_kembali += (int)$i['sudah_kembali'];
+    $total_sisa += (int)$i['sisa_kembali'];
+}
+
+// Jumlah langkah yang sudah selesai untuk tiap status
+$langkah_selesai = [
+    'menunggu' => 1,
+    'disetujui' => 2,
+    'dipinjam' => 3,
+    'selesai' => 4
+][$p['status']] ?? 0;
+
+$label = ['Pengajuan', 'Persetujuan', 'Serah Terima', 'Pengembalian'];
 ?>
- <section>
- <h2>Peminjaman #<?php echo (int)$p['id']; ?> <?php echo badge(status_tampil($p)); ?></h2>
- <?php
- $langkah = ['menunggu' => 1, 'disetujui' => 2, 'dipinjam' => 3, 'selesai' => 4][$p['status']] ?? 1;
- $label = ['Pengajuan', 'Persetujuan', 'Serah terima', 'Pengembalian'];
- ?>
- <?php if (in_array($p['status'], ['ditolak', 'dibatalkan'], true)): ?>
- <p class="catatan">Pengajuan <?php echo e($p['status']); ?><?php echo $p['alasan'] ? ': ' . e($p['alasan']) : ''; ?>.</p>
- <?php else: ?>
- <ol class="timeline">
- <?php foreach ($label as $i => $l): ?>
- <li class="<?php echo $i < $langkah ? 'selesai' : ''; ?> <?php echo $i === $langkah ? 'berikut' : ''; ?>"><span><?php echo $i + 1; ?></span><?php echo e($l); ?></li>
- <?php endforeach; ?>
- </ol>
- <?php endif; ?>
- <p>
- <strong>Peminjam:</strong> <?php echo e($p['peminjam_nama']); ?><br>
- <strong>Pemilik:</strong> <?php echo e($p['pemilik_nama']); ?><br>
- <strong>Keperluan:</strong> <?php echo e($p['keperluan']); ?><?php if ($p['catatan']): ?> (<?php echo e($p['catatan']); ?>)<?php endif; ?><br>
- <strong>Tanggal:</strong> <?php echo tgl_id($p['tgl_pinjam']); ?> – <?php echo tgl_id($p['tgl_rencana']); ?><br>
- <strong>Dikembalikan:</strong> <?php echo tgl_id($p['tgl_aktual']); ?>
- </p>
 
- <!-- BAGIAN AKSI BERDASARKAN STATUS PEMINJAMAN -->
- <?php if ($is_pemilik): ?>
+<section class="pjd">
 
-     <!-- 1. STATUS: MENUNGGU (Tombol Setuju & Tolak) -->
-     <?php if ($p['status'] === 'menunggu'): ?>
-     <div class="card no-print card-pengajuan"
-     style="margin: 20px 0; padding: 12px 14px; background: #f8f9fa; border-radius: 8px; border: 1px solid #dee2e6;">
-         <h3 style="margin: 0 0 6px !important; padding: 0 !important; font-size: 17px; line-height: 1.3;">
-            Proses Pengajuan Peminjaman
-        </h3>
+    <div class="pjd-head">
+        <div class="pjd-judul">
+            <h2>Detail Peminjaman #<?php echo (int)$p['id']; ?></h2>
+            <?php echo badge(status_tampil($p)); ?>
+        </div>
 
-        <p style="margin: 0 0 10px !important; padding: 0 !important; font-size: 15px; line-height: 1.4;">
-            Silakan tinjau permohonan ini dan berikan keputusan.
-        </p>
-         
-         <div class="aksi-peminjaman">
-
-        <form method="post" action="proses_aksi.php" style="margin: 0;">
-            <?php echo csrf_field(); ?>
-            <input type="hidden" name="id" value="<?php echo (int)$p['id']; ?>">
-            <input type="hidden" name="aksi" value="setuju">
-
-            <button type="submit" class="btn btn-setuju"
-                style="background: #09653a; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; width: 140px;">
-                Setujui
-            </button>
-        </form>
-
-        <form method="post" action="proses_aksi.php" class="form-tolak">
-        <?php echo csrf_field(); ?>
-            <input type="hidden" name="id" value="<?php echo (int)$p['id']; ?>">
-            <input type="hidden" name="aksi" value="tolak">
-
-            <button type="submit" class="btn btn-tolak"
-                style="background: #b91c1c; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; width: 140px;">
-                Tolak
-            </button>
-
-            <input type="text" name="alasan"
-            placeholder="Masukkan alasan menolak (wajib diisi)..."
-            required
-            style="display: block; margin: 0; padding: 10px; border: 1px solid #ccc; border-radius: 6px; width: 290px; box-sizing: border-box; align-self: flex-start;">
-        </form>
-
+        <a href="list.php" class="btn btn-outline">&larr; Kembali</a>
     </div>
-             
-     </div>
 
-     <!-- 2. STATUS: DISETUJUI (Tombol Serah Terima) -->
-     <?php elseif ($p['status'] === 'disetujui'): ?>
-     <div class="card no-print card-pengajuan">
-         <h3>Serah Terima Barang</h3>
-         <p>Pengajuan telah disetujui. Silakan lakukan proses serah terima barang kepada peminjam.</p>
-         
-         <form method="post" action="proses_aksi.php" style="margin-top: 15px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
-             <?php echo csrf_field(); ?>
-             <input type="hidden" name="id" value="<?php echo (int)$p['id']; ?>">
-             <input type="hidden" name="aksi" value="serah">
-             
-             <div>
-                 <label style="display: block; font-size: 13px; margin-bottom: 5px; font-weight: 600;">Kondisi Keluar:</label>
-                 <select name="kondisi" style="padding: 9px; border-radius: 6px; border: 1px solid #ccc;">
-                     <?php foreach ($KOND as $k): ?>
-                         <option value="<?php echo e($k); ?>"><?php echo e($k); ?></option>
-                     <?php endforeach; ?>
-                 </select>
-             </div>
+    <?php if (in_array($p['status'], ['ditolak', 'dibatalkan'], true)): ?>
 
-             <div style="align-self: flex-end;">
-                 <button type="submit" class="btn btn-serah" style="background: #084cb1; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; transition: background 0.2s;">Proses Serah Terima</button>
-             </div>
-         </form>
-     </div>
+        <div class="pjd-info-status">
+            Pengajuan ini berstatus
+            <strong><?php echo e($p['status']); ?></strong>.
+            <?php if (!empty($p['alasan'])): ?>
+                Keterangan: <?php echo e($p['alasan']); ?>
+            <?php endif; ?>
+        </div>
 
-     <!-- 3. STATUS: DIPINJAM (Tombol Terima Kembali) -->
-     <?php elseif ($p['status'] === 'dipinjam'): ?>
-     <div class="card no-print" style="margin: 20px 0; padding: 20px; background: #f8f9fa; border-radius: 8px; border: 1px solid #dee2e6;">
-         <h3>Pengembalian Barang</h3>
-         <p>Barang sedang dalam masa peminjaman. Catat kondisi saat barang dikembalikan.</p>
-         
-         <form method="post" action="proses_aksi.php" style="margin-top: 15px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
-             <?php echo csrf_field(); ?>
-             <input type="hidden" name="id" value="<?php echo (int)$p['id']; ?>">
-             <input type="hidden" name="aksi" value="kembali">
-             
-             <div>
-                 <label style="display: block; font-size: 13px; margin-bottom: 5px; font-weight: 600;">Kondisi Kembali:</label>
-                 <select name="kondisi" style="padding: 9px; border-radius: 6px; border: 1px solid #ccc;">
-                     <?php foreach ($KOND as $k): ?>
-                         <option value="<?php echo e($k); ?>"><?php echo e($k); ?></option>
-                     <?php endforeach; ?>
-                 </select>
-             </div>
+    <?php else: ?>
 
-             <div>
-                 <label style="display: block; font-size: 13px; margin-bottom: 5px; font-weight: 600;">Catatan Kerusakan / Keterangan:</label>
-                 <input type="text" name="catatan" placeholder="Catatan (opsional)..." style="padding: 9px; border: 1px solid #ccc; border-radius: 6px; width: 250px;">
-             </div>
+        <ol class="pjd-card pjd-langkah">
+            <?php foreach ($label as $i => $l): ?>
+                <?php
+                $no = $i + 1;
+                $kelas = '';
+                $ket = 'Belum';
 
-             <div style="align-self: flex-end;">
-                 <button type="submit" class="btn btn-kembali" style="background: #eabb2f; color: #000; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; transition: background 0.2s;">Terima Kembali</button>
-             </div>
-         </form>
-     </div>
-     <?php endif; ?>
+                if ($no <= $langkah_selesai) {
+                    $kelas = 'selesai';
+                    $ket = 'Selesai';
+                } elseif ($no === $langkah_selesai + 1) {
+                    $kelas = 'berjalan';
+                    $ket = 'Sedang berjalan';
+                }
+                ?>
+                <li class="<?php echo $kelas; ?>">
+                    <?php echo $no . '. ' . e($l); ?>
+                    <small><?php echo $ket; ?></small>
+                </li>
+            <?php endforeach; ?>
+        </ol>
 
-<?php endif; ?>
+    <?php endif; ?>
 
- <!-- Efek Hover Tombol -->
- <style>
-     .btn-setuju:hover { background: #074e2d !important; }
-     .btn-tolak:hover { background: #991b1b !important; }
-     .btn-serah:hover { background: #05419b !important; }
-     .btn-kembali:hover { background: #ffca2c !important; }
- </style>
+    <div class="pjd-kolom">
 
- <h3>Barang</h3>
- <div class="table-responsive"><table>
- <thead><tr><th>Barang</th><th>Jumlah</th><th>Kondisi keluar</th><th>Kondisi kembali</th><th>Catatan</th></tr></thead>
- <tbody>
- <?php foreach (item_peminjaman($p['id']) as $i): ?>
- <tr><td><?php echo e($i['nama']); ?></td><td><?php echo (int)$i['jumlah']; ?></td>
- <td><?php echo e($i['kk'] ?? '-'); ?></td><td><?php echo e($i['kb'] ?? '-'); ?></td><td><?php echo e($i['cr'] ?: '-'); ?></td></tr>
- <?php endforeach; ?>
- </tbody></table></div>
- <h3>Riwayat Status</h3>
- <ul class="notif">
- <?php foreach (riwayat_peminjaman($p['id']) as $l): ?>
- <li><small><?php echo e($l['waktu']); ?></small> &mdash; <?php echo e($l['user_nama']); ?>: <?php echo e($l['lama'] ?: 'baru'); ?> → <strong><?php echo e($l['baru']); ?></strong><?php if ($l['ket']): ?> (<?php echo e($l['ket']); ?>)<?php endif; ?></li>
- <?php endforeach; ?>
- </ul>
- <div style="margin-top: 20px;">
-    <a href="list.php" class="btn">&larr; Kembali</a>
-</div>
- </section>
+        <div class="pjd-utama">
+
+            <?php if ($is_pemilik && $p['status'] === 'menunggu'): ?>
+
+                <div class="pjd-card">
+                    <h3>Proses Pengajuan</h3>
+                    <p class="pjd-muted">Tinjau permohonan sebelum memberikan keputusan.</p>
+
+                    <form method="post" action="proses_aksi.php" class="pjd-baris">
+                        <?php echo csrf_field(); ?>
+                        <input type="hidden" name="id" value="<?php echo (int)$p['id']; ?>">
+                        <input type="hidden" name="aksi" value="setuju">
+
+                        <button type="submit" class="pjd-setuju">Setujui Pengajuan</button>
+                    </form>
+
+                    <form method="post" action="proses_aksi.php" class="pjd-baris pjd-pisah">
+                        <?php echo csrf_field(); ?>
+                        <input type="hidden" name="id" value="<?php echo (int)$p['id']; ?>">
+                        <input type="hidden" name="aksi" value="tolak">
+
+                        <label>
+                            Alasan penolakan (wajib jika ditolak)
+                            <input type="text" name="alasan" required>
+                        </label>
+
+                        <button type="submit" class="pjd-tolak">Tolak Pengajuan</button>
+                    </form>
+                </div>
+
+            <?php elseif ($is_pemilik && $p['status'] === 'disetujui'): ?>
+
+                <div class="pjd-card">
+                    <h3>Serah Terima Barang</h3>
+                    <p class="pjd-muted">Pengajuan telah disetujui. Silakan proses serah terima barang.</p>
+
+                    <form method="post" action="proses_aksi.php" class="pjd-baris">
+                        <?php echo csrf_field(); ?>
+                        <input type="hidden" name="id" value="<?php echo (int)$p['id']; ?>">
+                        <input type="hidden" name="aksi" value="serah">
+
+                        <label>
+                            Kondisi keluar
+                            <select name="kondisi" required>
+                                <?php foreach ($KOND as $k): ?>
+                                    <option value="<?php echo e($k); ?>"><?php echo e($k); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+
+                        <button type="submit">Proses Serah Terima</button>
+                    </form>
+                </div>
+
+            <?php elseif ($is_pemilik && $p['status'] === 'dipinjam'): ?>
+
+                <?php if ($total_sisa > 0): ?>
+
+                    <div class="pjd-card">
+                        <h3>Pengembalian Barang</h3>
+                        <p class="pjd-muted">
+                            Isi jumlah yang dikembalikan sekarang. Biarkan 0 jika belum dikembalikan.
+                            Pengembalian bisa dilakukan sebagian dan beberapa kali.
+                        </p>
+
+                        <form method="post" action="proses_aksi.php">
+                            <?php echo csrf_field(); ?>
+                            <input type="hidden" name="id" value="<?php echo (int)$p['id']; ?>">
+                            <input type="hidden" name="aksi" value="kembali">
+
+                            <?php foreach ($barang as $i): ?>
+                                <?php
+                                $sisa = (int)$i['sisa_kembali'];
+                                if ($sisa <= 0) continue;
+
+                                $detail_id = (int)$i['id_detail'];
+                                ?>
+
+                                <div class="pjd-item">
+                                    <div class="pjd-item-head">
+                                        <strong><?php echo e($i['nama']); ?></strong>
+                                        <span class="pjd-muted">
+                                            Dipinjam <?php echo (int)$i['jumlah']; ?>
+                                            &middot; Kembali <?php echo (int)$i['sudah_kembali']; ?>
+                                            &middot; <strong>Sisa <?php echo $sisa; ?></strong>
+                                        </span>
+                                    </div>
+
+                                    <input type="hidden"
+                                        name="items[<?php echo $detail_id; ?>][id_detail]"
+                                        value="<?php echo $detail_id; ?>">
+
+                                    <div class="pjd-isian">
+                                        <label>
+                                            Jumlah
+                                            <input type="number"
+                                                name="items[<?php echo $detail_id; ?>][jumlah_kembali]"
+                                                min="0"
+                                                max="<?php echo $sisa; ?>"
+                                                value="0">
+                                        </label>
+
+                                        <label>
+                                            Kondisi kembali
+                                            <select name="items[<?php echo $detail_id; ?>][kondisi_kembali]">
+                                                <?php foreach ($KOND as $k): ?>
+                                                    <option value="<?php echo e($k); ?>"><?php echo e($k); ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </label>
+
+                                        <label>
+                                            Catatan kerusakan / keterangan
+                                            <input type="text"
+                                                name="items[<?php echo $detail_id; ?>][catatan_kerusakan]"
+                                                placeholder="Opsional">
+                                        </label>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+
+                            <div class="pjd-kanan">
+                                <button type="submit">Simpan Pengembalian</button>
+                            </div>
+                        </form>
+                    </div>
+
+                <?php else: ?>
+
+                    <div class="pjd-info-status">Semua barang telah dikembalikan.</div>
+
+                <?php endif; ?>
+
+            <?php endif; ?>
+
+            <div class="pjd-card">
+                <h3>Daftar Barang</h3>
+
+                <div class="table-responsive">
+                    <table class="pjd-tabel">
+                        <thead>
+                            <tr>
+                                <th>Barang</th>
+                                <th>Jumlah</th>
+                                <th>Kembali</th>
+                                <th>Sisa</th>
+                                <th>Kondisi keluar</th>
+                                <th>Kondisi terakhir</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (!$barang): ?>
+                                <tr>
+                                    <td colspan="6">Tidak ada detail barang.</td>
+                                </tr>
+                            <?php else: ?>
+                                <?php foreach ($barang as $i): ?>
+                                    <tr>
+                                        <td><?php echo e($i['nama']); ?></td>
+                                        <td><?php echo (int)$i['jumlah']; ?></td>
+                                        <td><?php echo (int)$i['sudah_kembali']; ?></td>
+                                        <td><?php echo (int)$i['sisa_kembali']; ?></td>
+                                        <td><?php echo e($i['kondisi_keluar'] ?: '-'); ?></td>
+                                        <td><?php echo e($i['kondisi_terakhir'] ?: '-'); ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="pjd-card">
+                <h3>Riwayat Pengembalian</h3>
+
+                <?php if ($riwayat_kembali): ?>
+                    <ul class="pjd-list">
+                        <?php foreach ($riwayat_kembali as $r): ?>
+                            <li>
+                                <strong><?php echo e($r['nama']); ?></strong>
+                                &times; <?php echo (int)$r['jumlah_kembali']; ?>
+                                &middot; <?php echo e($r['kondisi_kembali']); ?>
+                                <div class="pjd-muted">
+                                    <?php echo e($r['waktu']); ?> &middot; <?php echo e($r['petugas']); ?>
+                                </div>
+                                <?php if (!empty($r['catatan_kerusakan'])): ?>
+                                    <div class="pjd-muted">Catatan: <?php echo e($r['catatan_kerusakan']); ?></div>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php else: ?>
+                    <p class="pjd-muted">Belum ada pengembalian barang.</p>
+                <?php endif; ?>
+            </div>
+
+            <div class="pjd-card">
+                <h3>Riwayat Status</h3>
+
+                <?php if ($riwayat_status): ?>
+                    <ul class="pjd-list">
+                        <?php foreach ($riwayat_status as $l): ?>
+                            <li>
+                                <?php echo e($l['lama'] ?: 'baru'); ?> &rarr;
+                                <strong><?php echo e($l['baru']); ?></strong>
+                                <div class="pjd-muted">
+                                    <?php echo e($l['waktu']); ?> &middot; <?php echo e($l['user_nama'] ?? 'Sistem'); ?>
+                                </div>
+                                <?php if (!empty($l['ket'])): ?>
+                                    <div class="pjd-muted"><?php echo e($l['ket']); ?></div>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php else: ?>
+                    <p class="pjd-muted">Belum ada riwayat perubahan status.</p>
+                <?php endif; ?>
+            </div>
+
+        </div>
+
+        <div class="pjd-samping">
+
+            <div class="pjd-card pjd-angka">
+                <div><strong><?php echo $total_barang; ?></strong><span class="pjd-muted">Dipinjam</span></div>
+                <div><strong><?php echo $total_kembali; ?></strong><span class="pjd-muted">Kembali</span></div>
+                <div><strong><?php echo $total_sisa; ?></strong><span class="pjd-muted">Sisa</span></div>
+            </div>
+
+            <div class="pjd-card">
+                <h3>Informasi</h3>
+
+                <dl class="pjd-data">
+                    <div class="lebar">
+                        <dt>Peminjam</dt>
+                        <dd><strong><?php echo e($p['peminjam_nama'] ?? '-'); ?></strong></dd>
+                    </div>
+                    <div class="lebar">
+                        <dt>Pemilik</dt>
+                        <dd><strong><?php echo e($p['pemilik_nama'] ?? '-'); ?></strong></dd>
+                    </div>
+                    <div class="lebar">
+                        <dt>Keperluan</dt>
+                        <dd><?php echo nl2br(e($p['keperluan'] ?? '-')); ?></dd>
+                    </div>
+                    <div class="lebar">
+                        <dt>Catatan tambahan</dt>
+                        <dd><?php echo !empty($p['catatan']) ? nl2br(e($p['catatan'])) : '-'; ?></dd>
+                    </div>
+                    <div class="garis">
+                        <dt>Pengajuan</dt>
+                        <dd><?php echo tgl_id($p['tgl_pengajuan'] ?? null); ?></dd>
+                    </div>
+                    <div class="garis">
+                        <dt>Pinjam</dt>
+                        <dd><?php echo tgl_id($p['tgl_pinjam'] ?? null); ?></dd>
+                    </div>
+                    <div>
+                        <dt>Rencana kembali</dt>
+                        <dd><?php echo tgl_id($p['tgl_rencana'] ?? null); ?></dd>
+                    </div>
+                    <div>
+                        <dt>Kembali aktual</dt>
+                        <dd><?php echo tgl_id($p['tgl_aktual'] ?? null); ?></dd>
+                    </div>
+                </dl>
+            </div>
+
+        </div>
+    </div>
+
+</section>
+
 <?php include __DIR__ . '/../../includes/footer.php'; ?>

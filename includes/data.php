@@ -4,10 +4,33 @@
 require_once __DIR__ . '/koneksi.php';
 
 // Potongan SQL: jumlah unit barang yang terpakai (disetujui/dipinjam). Penutup ditambahkan oleh pemanggil.
-const HITUNG_STOK = "COALESCE((SELECT SUM(dp.jumlah) FROM detail_peminjaman dp
-        JOIN peminjaman p ON p.id_peminjaman = dp.id_peminjaman
-        WHERE dp.id_barang = b.id_barang AND p.status IN ('disetujui', 'dipinjam')";
-
+const HITUNG_STOK = "COALESCE((
+    SELECT SUM(
+        GREATEST(
+            dp.jumlah - COALESCE((
+                SELECT SUM(dr.jumlah_kembali)
+                FROM detail_pengembalian dr
+                JOIN pengembalian pg
+                    ON pg.id_pengembalian = dr.id_pengembalian
+                WHERE dr.id_detail = dp.id_detail
+            ), 0),
+            0
+        )
+    )
+    FROM detail_peminjaman dp
+    JOIN peminjaman p
+        ON p.id_peminjaman = dp.id_peminjaman
+    WHERE dp.id_barang = b.id_barang
+      AND (:kecuali = 0 OR p.id_peminjaman <> :kecuali)
+      AND p.tgl_pinjam <= :tanggal_akhir
+      AND (
+          (
+              p.status = 'disetujui'
+              AND p.tgl_kembali_rencana >= :tanggal_awal
+          )
+          OR p.status = 'dipinjam'
+      )
+), 0)";
 /* ---------- helper query ---------- */
 function q(string $sql, array $params = []): PDOStatement {
     $st = db()->prepare($sql);
@@ -125,36 +148,77 @@ function toggle_akun_org(int $org): void { }
 // Barang aktif milik OKI lain (terverifikasi) yang stoknya masih ada hari ini.
 function barang_tersedia(int $org_id, int $limit = 3): array {
     $hari = date('Y-m-d');
-    $rows = q_all("select * from (
-            select b.id_barang as id, b.nama_barang as nama, b.foto,
-                   f.id_foto, f.url_foto as foto_db_url,
-                   o.nama_organisasi as pemilik_nama,
-                   b.jumlah - " . HITUNG_STOK . " and p.tgl_pinjam <= :h1 and p.tgl_kembali_rencana >= :h2), 0) as tersedia
-            from barang b
-            join organisasi o on o.id_organisasi = b.id_organisasi
-            left join lateral (
-                select id_foto, url_foto
-                from foto_barang
-                where id_barang = b.id_barang
-                order by is_utama desc nulls last, id_foto asc
-                limit 1
-            ) f on true
-            where b.status = 'aktif'
-              and o.status_verifikasi = 'terverifikasi'
-              and b.id_organisasi <> :org
-        ) x
-        where x.tersedia > 0
-        order by x.id desc
-        limit " . max(1, $limit),
-        ['h1' => $hari, 'h2' => $hari, 'org' => $org_id]);
 
-    return array_map(function ($r) {
-        $r = ints($r, 'id', 'tersedia', 'id_foto');
-        $sumberFoto = !empty($r['foto_db_url']) ? $r['foto_db_url'] : ($r['foto'] ?? null);
-        $r['foto_url'] = url_foto_barang($sumberFoto, (int)$r['id']);
-        return $r;
-    }, $rows);
+    $rows = q_all("
+        SELECT *
+        FROM (
+            SELECT
+                b.id_barang AS id,
+                b.nama_barang AS nama,
+                b.foto,
+                f.id_foto,
+                f.url_foto AS foto_db_url,
+                o.nama_organisasi AS pemilik_nama,
+                b.jumlah - " . HITUNG_STOK . " AS tersedia
+            FROM barang b
+            JOIN organisasi o
+                ON o.id_organisasi = b.id_organisasi
+            LEFT JOIN LATERAL (
+                SELECT id_foto, url_foto
+                FROM foto_barang
+                WHERE id_barang = b.id_barang
+                ORDER BY is_utama DESC NULLS LAST, id_foto ASC
+                LIMIT 1
+            ) f ON TRUE
+            WHERE b.status = 'aktif'
+              AND o.status_verifikasi = 'terverifikasi'
+              AND b.id_organisasi <> :org
+        ) x
+        WHERE x.tersedia > 0
+        ORDER BY x.id DESC
+        LIMIT " . max(1, $limit),
+        [
+            'tanggal_awal' => $hari,
+            'tanggal_akhir' => $hari,
+            'kecuali' => 0,
+            'org' => $org_id
+        ]
+    );
+
     return array_map('lampirkan_foto_url', $rows);
+}
+
+function barang_aktif_org(int $org, ?string $hari = null): array {
+    $hari = $hari ?: date('Y-m-d');
+
+    $rows = q_all("
+        SELECT *
+        FROM (
+            SELECT
+                b.id_barang AS id,
+                b.nama_barang AS nama,
+                b.jumlah AS total,
+                b.kondisi,
+                b.maks_hari AS maks,
+                b.status,
+                b.jumlah - " . HITUNG_STOK . " AS tersedia
+            FROM barang b
+            JOIN organisasi o
+                ON o.id_organisasi = b.id_organisasi
+            WHERE b.id_organisasi = :org
+              AND b.status = 'aktif'
+              AND o.status_verifikasi = 'terverifikasi'
+        ) x
+        WHERE x.tersedia > 0
+        ORDER BY x.nama, x.id
+    ", [
+        'org' => $org,
+        'tanggal_awal' => $hari,
+        'tanggal_akhir' => $hari,
+        'kecuali' => 0
+    ]);
+
+    return array_map(fn($r) => ints($r, 'id', 'total', 'maks', 'tersedia'), $rows);
 }
 
 /* ---------- barang ---------- */
@@ -166,19 +230,37 @@ function kategori_ada($id): bool {
 }
 
 function katalog_barang(string $hari): array {
-    $rows = q_all("SELECT b.id_barang AS id, b.id_organisasi AS org, o.nama_organisasi AS org_nama,
-            k.nama_kategori AS kategori, b.nama_barang AS nama, b.jumlah AS total, b.kondisi,
-            b.maks_hari AS maks, b.foto,
-            b.jumlah - " . HITUNG_STOK . " AND p.tgl_pinjam <= :h1 AND p.tgl_kembali_rencana >= :h2), 0) AS tersedia
+    $rows = q_all("
+        SELECT
+            b.id_barang AS id,
+            b.id_organisasi AS org,
+            o.nama_organisasi AS org_nama,
+            k.nama_kategori AS kategori,
+            b.nama_barang AS nama,
+            b.jumlah AS total,
+            b.kondisi,
+            b.maks_hari AS maks,
+            b.foto,
+            b.jumlah - " . HITUNG_STOK . " AS tersedia
         FROM barang b
-        JOIN organisasi o ON o.id_organisasi = b.id_organisasi
-        JOIN kategori k ON k.id_kategori = b.id_kategori
-        WHERE b.status = 'aktif' AND o.status_verifikasi = 'terverifikasi'
-        ORDER BY b.id_barang", ['h1' => $hari, 'h2' => $hari]);
-    return array_map(fn($r) => ints($r, 'id', 'org', 'total', 'maks', 'tersedia'), $rows);
+        JOIN organisasi o
+            ON o.id_organisasi = b.id_organisasi
+        JOIN kategori k
+            ON k.id_kategori = b.id_kategori
+        WHERE b.status = 'aktif'
+          AND o.status_verifikasi = 'terverifikasi'
+        ORDER BY b.id_barang
+    ", [
+        'tanggal_awal' => $hari,
+        'tanggal_akhir' => $hari,
+        'kecuali' => 0
+    ]);
+
+    return array_map(
+        fn($r) => ints($r, 'id', 'org', 'total', 'maks', 'tersedia'),
+        $rows
+    );
 }
-
-
 function barang_milik(int $org): array {
     $rows = q_all("
         SELECT
@@ -205,7 +287,16 @@ function barang_milik(int $org): array {
             ) AS pernah_dipinjam,
 
             COALESCE((
-                SELECT SUM(dp.jumlah)
+                SELECT SUM(
+                    GREATEST(
+                        dp.jumlah - COALESCE((
+                            SELECT SUM(dr.jumlah_kembali)
+                            FROM detail_pengembalian dr
+                            WHERE dr.id_detail = dp.id_detail
+                        ), 0),
+                        0
+                    )
+                )
                 FROM detail_peminjaman dp
                 JOIN peminjaman p
                     ON p.id_peminjaman = dp.id_peminjaman
@@ -214,23 +305,32 @@ function barang_milik(int $org): array {
             ), 0) AS keluar,
 
             COALESCE((
-                SELECT SUM(dp.jumlah)
+                SELECT SUM(
+                    GREATEST(
+                        dp.jumlah - COALESCE((
+                            SELECT SUM(dr.jumlah_kembali)
+                            FROM detail_pengembalian dr
+                            WHERE dr.id_detail = dp.id_detail
+                        ), 0),
+                        0
+                    )
+                )
                 FROM detail_peminjaman dp
                 JOIN peminjaman p
                     ON p.id_peminjaman = dp.id_peminjaman
                 WHERE dp.id_barang = b.id_barang
                   AND p.status = 'dipinjam'
-                  AND p.tgl_kembali_rencana < CAST(:h AS date)
+                  AND p.tgl_kembali_rencana < CAST(:hari AS date)
             ), 0) AS terlambat
 
         FROM barang b
         JOIN kategori k
             ON k.id_kategori = b.id_kategori
-        WHERE b.id_organisasi = :o
+        WHERE b.id_organisasi = :org
         ORDER BY b.id_barang
     ", [
-        'o' => $org,
-        'h' => date('Y-m-d')
+        'org' => $org,
+        'hari' => date('Y-m-d')
     ]);
 
     return array_map(
@@ -245,8 +345,6 @@ function barang_milik(int $org): array {
         $rows
     );
 }
-
-
 // Status pemantauan barang: tersedia / sedang dipinjam / terlambat.
 function status_pantau(array $b): string {
     if ((int)$b['terlambat'] > 0) return 'terlambat';
@@ -287,53 +385,171 @@ function hapus_barang(int $id): void {
 /* ---------- pencarian, kalender, edit barang ---------- */
 // $f: q, kategori, jenis, dari, sampai, ada. Ketersediaan dihitung untuk rentang dari..sampai (default hari ini).
 function cari_barang(array $f = [], bool $hanya_aktif = false): array {
-    $dari   = !empty($f['dari']) ? $f['dari'] : date('Y-m-d');
+    $dari = !empty($f['dari']) ? $f['dari'] : date('Y-m-d');
     $sampai = !empty($f['sampai']) ? $f['sampai'] : $dari;
-    $p = ['d1' => $dari, 's1' => $sampai];
+
+    $p = [
+        'd1' => $dari,
+        's1' => $sampai
+    ];
+
     $w = [];
 
-    if ($hanya_aktif) $w[] = "b.status = 'aktif' AND o.status_verifikasi = 'terverifikasi'";
+    if ($hanya_aktif) {
+        $w[] = "b.status = 'aktif' AND o.status_verifikasi = 'terverifikasi'";
+    }
+
     if (!empty($f['q'])) {
         $w[] = "(b.nama_barang ILIKE :q1 OR b.deskripsi ILIKE :q2)";
         $p['q1'] = $p['q2'] = '%' . $f['q'] . '%';
     }
-    if (!empty($f['kategori'])) { $w[] = "b.id_kategori = :kat"; $p['kat'] = (int)$f['kategori']; }
-    if (!empty($f['jenis']))    { $w[] = "o.jenis_oki = :jenis"; $p['jenis'] = $f['jenis']; }
 
-    $sql = "select b.id_barang as id, b.id_organisasi as org, o.nama_organisasi as org_nama,
-                   o.nama_organisasi as org_name, o.jenis_oki as jenis, k.nama_kategori as kategori,
-                   b.nama_barang as nama, b.deskripsi, b.status, b.jumlah as total, b.kondisi,
-                   b.maks_hari as maks, b.foto,
-                   f.id_foto, f.url_foto as foto_db_url,
-                   b.jumlah - " . HITUNG_STOK . " and p.tgl_pinjam <= :s1 and p.tgl_kembali_rencana >= :d1), 0) as tersedia
-            from barang b
-            join organisasi o on o.id_organisasi = b.id_organisasi
-            join kategori k on k.id_kategori = b.id_kategori
-            left join lateral (
-                select id_foto, url_foto
-                from foto_barang
-                where id_barang = b.id_barang
-                order by is_utama desc nulls last, id_foto asc
-                limit 1
-            ) f on true";
-    if ($w) $sql .= " where " . implode(' and ', $w);
-    $sql .= " order by b.nama_barang, b.id_barang";
+    if (!empty($f['kategori'])) {
+        $w[] = "b.id_kategori = :kat";
+        $p['kat'] = (int)$f['kategori'];
+    }
+
+    if (!empty($f['jenis'])) {
+        $w[] = "o.jenis_oki = :jenis";
+        $p['jenis'] = $f['jenis'];
+    }
+
+    $sql = "
+        SELECT
+            b.id_barang AS id,
+            b.id_organisasi AS org,
+            o.nama_organisasi AS org_nama,
+            o.nama_organisasi AS org_name,
+            o.jenis_oki AS jenis,
+            k.nama_kategori AS kategori,
+            b.nama_barang AS nama,
+            b.deskripsi,
+            b.status,
+            b.jumlah AS total,
+            b.kondisi,
+            b.maks_hari AS maks,
+            b.foto,
+            f.id_foto,
+            f.url_foto AS foto_db_url,
+
+            b.jumlah - COALESCE((
+                SELECT MAX((
+                    SELECT COALESCE(SUM(
+                        GREATEST(
+                            dp.jumlah - COALESCE((
+                                SELECT SUM(dr.jumlah_kembali)
+                                FROM detail_pengembalian dr
+                                JOIN pengembalian pg
+                                    ON pg.id_pengembalian = dr.id_pengembalian
+                                WHERE dr.id_detail = dp.id_detail
+                                  AND pg.tgl_pengembalian::date <= g.hari
+                            ), 0),
+                            0
+                        )
+                    ), 0)
+                    FROM detail_peminjaman dp
+                    JOIN peminjaman pm
+                        ON pm.id_peminjaman = dp.id_peminjaman
+                    WHERE dp.id_barang = b.id_barang
+                      AND pm.tgl_pinjam <= g.hari
+                      AND (
+                          (
+                              pm.status = 'disetujui'
+                              AND pm.tgl_kembali_rencana >= g.hari
+                          )
+                          OR pm.status = 'dipinjam'
+                      )
+                ))
+                FROM generate_series(
+                    CAST(:d1 AS date),
+                    CAST(:s1 AS date),
+                    INTERVAL '1 day'
+                ) AS g(hari)
+            ), 0) AS tersedia
+
+        FROM barang b
+        JOIN organisasi o
+            ON o.id_organisasi = b.id_organisasi
+        JOIN kategori k
+            ON k.id_kategori = b.id_kategori
+        LEFT JOIN LATERAL (
+            SELECT id_foto, url_foto
+            FROM foto_barang
+            WHERE id_barang = b.id_barang
+            ORDER BY is_utama DESC NULLS LAST, id_foto ASC
+            LIMIT 1
+        ) f ON TRUE
+    ";
+
+    if ($w) {
+        $sql .= " WHERE " . implode(' AND ', $w);
+    }
+
+    $sql .= " ORDER BY b.nama_barang, b.id_barang";
 
     $rows = array_map('lampirkan_foto_url', q_all($sql, $p));
-    if (!empty($f['ada'])) $rows = array_values(array_filter($rows, fn($r) => $r['tersedia'] > 0));
+
+    if (!empty($f['ada'])) {
+        $rows = array_values(array_filter(
+            $rows,
+            fn($r) => (int)$r['tersedia'] > 0
+        ));
+    }
+
     return $rows;
 }
 // Jumlah unit terpakai (disetujui/dipinjam) untuk setiap hari pada rentang awal..akhir. Hasil: ['YYYY-MM-DD' => int].
 function terpakai_per_hari(int $barang, string $awal, string $akhir): array {
     $n = (int)(new DateTime($awal))->diff(new DateTime($akhir))->days;
-    $rows = q_all("SELECT to_char(CAST(:a1 AS date) + g.i, 'YYYY-MM-DD') AS tgl,
-            COALESCE((SELECT SUM(dp.jumlah) FROM detail_peminjaman dp JOIN peminjaman p ON p.id_peminjaman = dp.id_peminjaman
-                WHERE dp.id_barang = :b AND p.status IN ('disetujui', 'dipinjam')
-                  AND p.tgl_pinjam <= CAST(:a2 AS date) + g.i AND p.tgl_kembali_rencana >= CAST(:a3 AS date) + g.i), 0) AS terpakai
+
+    $rows = q_all("
+        SELECT
+            to_char(CAST(:awal AS date) + g.i, 'YYYY-MM-DD') AS tgl,
+            COALESCE((
+                SELECT SUM(
+                    GREATEST(
+                        dp.jumlah - COALESCE((
+                            SELECT SUM(dr.jumlah_kembali)
+                            FROM detail_pengembalian dr
+                            JOIN pengembalian pg
+                                ON pg.id_pengembalian = dr.id_pengembalian
+                            WHERE dr.id_detail = dp.id_detail
+                              AND pg.tgl_pengembalian::date
+                                  <= CAST(:awal2 AS date) + g.i
+                        ), 0),
+                        0
+                    )
+                )
+                FROM detail_peminjaman dp
+                JOIN peminjaman p
+                    ON p.id_peminjaman = dp.id_peminjaman
+                WHERE dp.id_barang = :barang
+                  AND p.tgl_pinjam <= CAST(:awal3 AS date) + g.i
+                  AND (
+                      (
+                          p.status = 'disetujui'
+                          AND p.tgl_kembali_rencana >= CAST(:awal4 AS date) + g.i
+                      )
+                      OR p.status = 'dipinjam'
+                  )
+            ), 0) AS terpakai
         FROM generate_series(0, CAST(:n AS integer)) AS g(i)
-        ORDER BY g.i", ['a1' => $awal, 'a2' => $awal, 'a3' => $awal, 'b' => $barang, 'n' => $n]);
+        ORDER BY g.i
+    ", [
+        'awal' => $awal,
+        'awal2' => $awal,
+        'awal3' => $awal,
+        'awal4' => $awal,
+        'barang' => $barang,
+        'n' => $n
+    ]);
+
     $out = [];
-    foreach ($rows as $r) $out[$r['tgl']] = (int)$r['terpakai'];
+
+    foreach ($rows as $r) {
+        $out[$r['tgl']] = (int)$r['terpakai'];
+    }
+
     return $out;
 }
 function jadwal_barang(int $barang, string $awal, string $akhir): array {
@@ -349,14 +565,31 @@ function jadwal_barang(int $barang, string $awal, string $akhir): array {
 // Pemakaian terbesar pada satu hari mulai hari ini (termasuk barang terlambat yang belum kembali).
 function terpakai_maks(int $barang): int {
     $hari = date('Y-m-d');
-    $telat = (int)q_val("SELECT COALESCE(SUM(dp.jumlah), 0) FROM detail_peminjaman dp JOIN peminjaman p ON p.id_peminjaman = dp.id_peminjaman
-        WHERE dp.id_barang = :b AND p.status = 'dipinjam' AND p.tgl_kembali_rencana < CAST(:h AS date)", ['b' => $barang, 'h' => $hari]);
-    $akhir = q_val("SELECT to_char(MAX(p.tgl_kembali_rencana), 'YYYY-MM-DD') FROM detail_peminjaman dp JOIN peminjaman p ON p.id_peminjaman = dp.id_peminjaman
-        WHERE dp.id_barang = :b AND p.status IN ('disetujui', 'dipinjam')", ['b' => $barang]);
+
+    $akhir = q_val("
+        SELECT to_char(
+            GREATEST(
+                COALESCE(MAX(p.tgl_kembali_rencana), CURRENT_DATE),
+                CURRENT_DATE
+            ),
+            'YYYY-MM-DD'
+        )
+        FROM detail_peminjaman dp
+        JOIN peminjaman p
+            ON p.id_peminjaman = dp.id_peminjaman
+        WHERE dp.id_barang = :barang
+          AND p.status IN ('disetujui', 'dipinjam')
+    ", ['barang' => $barang]);
+
     $maks = 0;
-    if ($akhir && $akhir >= $hari)
-        foreach (terpakai_per_hari($barang, $hari, $akhir) as $v) $maks = max($maks, $v);
-    return max($maks, $telat);
+
+    if ($akhir) {
+        foreach (terpakai_per_hari($barang, $hari, $akhir) as $jumlah) {
+            $maks = max($maks, $jumlah);
+        }
+    }
+
+    return $maks;
 }
 // Mengembalikan null bila sukses, atau pesan galat.
 
@@ -537,100 +770,94 @@ function laporan_peminjaman($bulan, $org_id, $status, $pemilik_id) {
     if (!empty($pemilik_id) && $pemilik_id > 0) { $sql .= " AND p.id_organisasi_pemilik = :pemilik_id"; $params['pemilik_id'] = $pemilik_id; }
     return q_all($sql . " ORDER BY p.tgl_pinjam DESC, p.id_peminjaman DESC", $params);
 }
-
-
-
-
 function inventaris($kategori_id = 0, $org_id = 0, $jenis_oki = '') {
-    $pdo = db();
+    $sql = "
+        SELECT
+            b.id_barang AS id,
+            b.nama_barang AS nama,
+            k.nama_kategori AS kategori,
+            b.jumlah AS total,
 
-    if (!$pdo) {
-        return [];
-    }
+            COALESCE(a.keluar, 0) AS keluar,
+            b.jumlah - COALESCE(a.keluar, 0) AS tersedia,
+            COALESCE(p.terlambat, 0) AS terlambat,
 
-    $sql = "SELECT
-                b.id_barang AS id,
-                b.nama_barang AS nama,
-                k.nama_kategori AS kategori,
-                b.jumlah AS total,
+            p.tanggal_pinjam,
+            p.tanggal_kembali,
+            p.tanggal_kembali_aktual,
 
-                COALESCE(a.keluar, 0) AS keluar,
+            b.kondisi,
+            b.lokasi,
+            o.nama_organisasi AS org_nama,
+            o.jenis_oki AS jenis
 
-                (b.jumlah - COALESCE(a.keluar, 0)) AS tersedia,
+        FROM barang b
+        LEFT JOIN kategori k
+            ON k.id_kategori = b.id_kategori
+        LEFT JOIN organisasi o
+            ON o.id_organisasi = b.id_organisasi
 
-                COALESCE(p.terlambat, 0) AS terlambat,
+        LEFT JOIN (
+            SELECT
+                dp.id_barang,
+                SUM(
+                    GREATEST(
+                        dp.jumlah - COALESCE((
+                            SELECT SUM(dr.jumlah_kembali)
+                            FROM detail_pengembalian dr
+                            WHERE dr.id_detail = dp.id_detail
+                        ), 0),
+                        0
+                    )
+                ) AS keluar
+            FROM detail_peminjaman dp
+            JOIN peminjaman pm
+                ON pm.id_peminjaman = dp.id_peminjaman
+            WHERE pm.status = 'dipinjam'
+            GROUP BY dp.id_barang
+        ) a ON a.id_barang = b.id_barang
 
-                p.tanggal_pinjam AS tanggal_pinjam,
-                p.tanggal_kembali AS tanggal_kembali,
-                p.tanggal_kembali_aktual AS tanggal_kembali_aktual,
+        LEFT JOIN LATERAL (
+            SELECT
+                pm.tgl_pinjam AS tanggal_pinjam,
+                pm.tgl_kembali_rencana AS tanggal_kembali,
+                pm.tgl_kembali_aktual AS tanggal_kembali_aktual,
 
-                b.kondisi AS kondisi,
-                b.lokasi AS lokasi,
+                CASE
+                    WHEN pm.tgl_kembali_rencana < CURRENT_DATE
+                    THEN GREATEST(
+                        d.jumlah - COALESCE((
+                            SELECT SUM(dr.jumlah_kembali)
+                            FROM detail_pengembalian dr
+                            WHERE dr.id_detail = d.id_detail
+                        ), 0),
+                        0
+                    )
+                    ELSE 0
+                END AS terlambat
 
-                o.nama_organisasi AS org_nama,
-                o.jenis_oki AS jenis
+            FROM detail_peminjaman d
+            JOIN peminjaman pm
+                ON pm.id_peminjaman = d.id_peminjaman
 
-            FROM barang b
+            WHERE d.id_barang = b.id_barang
+              AND pm.status = 'dipinjam'
+              AND d.jumlah > COALESCE((
+                  SELECT SUM(dr.jumlah_kembali)
+                  FROM detail_pengembalian dr
+                  WHERE dr.id_detail = d.id_detail
+              ), 0)
 
-            LEFT JOIN kategori k
-                ON b.id_kategori = k.id_kategori
+            ORDER BY
+                (pm.tgl_kembali_rencana < CURRENT_DATE) DESC,
+                pm.tgl_pinjam DESC,
+                pm.id_peminjaman DESC
 
-            LEFT JOIN organisasi o
-                ON b.id_organisasi = o.id_organisasi
+            LIMIT 1
+        ) p ON TRUE
 
-            LEFT JOIN (
-                SELECT
-                    d.id_barang,
-                    SUM(d.jumlah) AS keluar
-                FROM detail_peminjaman d
-                JOIN peminjaman pm
-                    ON d.id_peminjaman = pm.id_peminjaman
-                WHERE pm.status = 'dipinjam'
-                GROUP BY d.id_barang
-            ) a ON b.id_barang = a.id_barang
-
-            LEFT JOIN LATERAL (
-                SELECT
-                    pm.tgl_pinjam AS tanggal_pinjam,
-                    pm.tgl_kembali_rencana AS tanggal_kembali,
-                    pm.tgl_kembali_aktual AS tanggal_kembali_aktual,
-
-                    CASE
-                        WHEN pm.status = 'dipinjam'
-                             AND pm.tgl_kembali_rencana < CURRENT_DATE
-                             AND pm.tgl_kembali_aktual IS NULL
-                        THEN d.jumlah
-
-                        WHEN pm.status = 'selesai'
-                             AND pm.tgl_kembali_aktual > pm.tgl_kembali_rencana
-                        THEN d.jumlah
-
-                        ELSE 0
-                    END AS terlambat
-
-                FROM detail_peminjaman d
-                JOIN peminjaman pm
-                    ON d.id_peminjaman = pm.id_peminjaman
-
-                WHERE d.id_barang = b.id_barang
-                  AND pm.status IN ('dipinjam', 'selesai')
-
-                ORDER BY
-                    CASE
-                        WHEN pm.status = 'dipinjam'
-                             AND pm.tgl_kembali_rencana < CURRENT_DATE THEN 0
-                        WHEN pm.status = 'dipinjam' THEN 1
-                        WHEN pm.status = 'selesai'
-                             AND pm.tgl_kembali_aktual > pm.tgl_kembali_rencana THEN 2
-                        ELSE 3
-                    END,
-                    pm.tgl_pinjam DESC,
-                    pm.id_peminjaman DESC
-
-                LIMIT 1
-            ) p ON TRUE
-
-            WHERE b.status = 'aktif'";
+        WHERE b.status = 'aktif'
+    ";
 
     $params = [];
 
@@ -651,21 +878,31 @@ function inventaris($kategori_id = 0, $org_id = 0, $jenis_oki = '') {
 
     $sql .= " ORDER BY b.id_barang DESC";
 
-    $stmt = $pdo->prepare($sql);
+    $stmt = db()->prepare($sql);
     $stmt->execute($params);
 
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-
-
-
 /* ---------- logika peminjaman ---------- */
 // Stok tersedia untuk rentang tanggal; peminjaman berstatus disetujui/dipinjam yang beririsan dihitung terpakai.
-function stok_tersedia(int $barang, string $dari, string $sampai, int $kecuali = 0): int {
-    $v = q_val("SELECT b.jumlah - " . HITUNG_STOK . " AND p.id_peminjaman <> :kecuali
-            AND p.tgl_pinjam <= :sampai AND p.tgl_kembali_rencana >= :dari), 0) FROM barang b WHERE b.id_barang = :id",
-        ['kecuali' => $kecuali, 'sampai' => $sampai, 'dari' => $dari, 'id' => $barang]);
+function stok_tersedia(
+    int $barang,
+    string $dari,
+    string $sampai,
+    int $kecuali = 0
+): int {
+    $v = q_val("
+        SELECT b.jumlah - " . HITUNG_STOK . " AS tersedia
+        FROM barang b
+        WHERE b.id_barang = :id
+    ", [
+        'tanggal_awal' => $dari,
+        'tanggal_akhir' => $sampai,
+        'kecuali' => $kecuali,
+        'id' => $barang
+    ]);
+
     return (int)($v ?? 0);
 }
 function nama_item(int $pid): string {
@@ -683,11 +920,42 @@ function get_peminjaman($id) {
     return q_row(SQL_PINJAM . " WHERE p.id_peminjaman = :id", ['id' => $id]);
 }
 function item_peminjaman($pid): array {
-    return q_all("SELECT b.nama_barang AS nama, dp.jumlah, dp.kondisi_keluar, dp.kondisi_kembali,
-                   dp.catatan_kerusakan AS cr, dp.catatan_kerusakan AS catatan
-            FROM detail_peminjaman dp JOIN barang b ON b.id_barang = dp.id_barang
-            WHERE dp.id_peminjaman = :pid ORDER BY b.nama_barang", ['pid' => $pid]);
+    return q_all("
+        SELECT
+            dp.id_detail,
+            b.nama_barang AS nama,
+            dp.jumlah,
+            dp.kondisi_keluar,
+            dp.kondisi_kembali,
+            COALESCE(SUM(dk.jumlah_kembali), 0)::int AS sudah_kembali,
+            (
+                dp.jumlah - COALESCE(SUM(dk.jumlah_kembali), 0)
+            )::int AS sisa_kembali,
+            (
+                SELECT dk2.kondisi_kembali
+                FROM detail_pengembalian dk2
+                JOIN pengembalian pg2
+                    ON pg2.id_pengembalian = dk2.id_pengembalian
+                WHERE dk2.id_detail = dp.id_detail
+                ORDER BY pg2.tgl_pengembalian DESC,
+                         dk2.id_detail_pengembalian DESC
+                LIMIT 1
+            ) AS kondisi_terakhir
+        FROM detail_peminjaman dp
+        JOIN barang b ON b.id_barang = dp.id_barang
+        LEFT JOIN detail_pengembalian dk
+            ON dk.id_detail = dp.id_detail
+        WHERE dp.id_peminjaman = :pid
+        GROUP BY
+            dp.id_detail,
+            b.nama_barang,
+            dp.jumlah,
+            dp.kondisi_keluar,
+            dp.kondisi_kembali
+        ORDER BY b.nama_barang
+    ", ['pid' => $pid]);
 }
+
 function riwayat_peminjaman($pid): array {
     return q_all("SELECT to_char(l.waktu_perubahan, 'DD/MM/YYYY HH24:MI') AS waktu,
                    to_char(l.waktu_perubahan, 'DD/MM/YYYY HH24:MI') AS tanggal,
@@ -698,23 +966,145 @@ function riwayat_peminjaman($pid): array {
 }
 
 // Buat pengajuan. Mengembalikan id peminjaman, atau null bila stok habis (dicek ulang dengan kunci baris barang).
-function buat_peminjaman(array $user, array $b, int $jumlah, string $dari, string $sampai, string $keperluan, string $catatan): ?int {
+function buat_peminjaman(
+    array $user,
+    array $items,
+    string $dari,
+    string $sampai,
+    string $keperluan,
+    string $catatan
+): ?int {
+    if (empty($items)) return null;
+
     $pid = null;
-    transaksi(function () use (&$pid, $user, $b, $jumlah, $dari, $sampai, $keperluan, $catatan) {
-        q("SELECT id_barang FROM barang WHERE id_barang = :id FOR UPDATE", ['id' => $b['id']]);
-        if ($jumlah > stok_tersedia($b['id'], $dari, $sampai)) return 'stok';
-        $pid = (int)q_val("INSERT INTO peminjaman (id_organisasi_peminjam, id_organisasi_pemilik, keperluan, catatan, tgl_pengajuan, tgl_pinjam, tgl_kembali_rencana, status)
-            VALUES (:pm, :pk, :kp, :ct, NOW(), :d, :s, 'menunggu') RETURNING id_peminjaman",
-            ['pm' => $user['org'], 'pk' => $b['org'], 'kp' => $keperluan, 'ct' => $catatan, 'd' => $dari, 's' => $sampai]);
-        q("INSERT INTO detail_peminjaman (id_peminjaman, id_barang, jumlah) VALUES (:p, :b, :j)",
-            ['p' => $pid, 'b' => $b['id'], 'j' => $jumlah]);
-        q("INSERT INTO log_status (id_peminjaman, id_user, status_lama, status_baru, catatan, waktu_perubahan)
-           VALUES (:p, :u, '', 'menunggu', 'Pengajuan dibuat', NOW())", ['p' => $pid, 'u' => $user['id']]);
-        $peminjam = q_val("SELECT nama_organisasi FROM organisasi WHERE id_organisasi = :id", ['id' => $user['org']]);
-        notif_org((int)$b['org'], $pid, 'Pengajuan baru', "$peminjam mengajukan peminjaman {$b['nama']} ×$jumlah (#$pid)");
+
+    $error = transaksi(function () use (
+        &$pid, $user, $items, $dari, $sampai, $keperluan, $catatan
+    ) {
+        $barangList = [];
+        $orgPemilik = null;
+
+        // Validasi dan kunci semua barang
+        foreach ($items as $item) {
+            $idBarang = (int)$item['id'];
+            $jumlah = (int)$item['jumlah'];
+
+            if ($idBarang <= 0 || $jumlah <= 0) {
+                return 'Data barang atau jumlah tidak valid.';
+            }
+
+            q(
+                "SELECT id_barang FROM barang
+                 WHERE id_barang = :id FOR UPDATE",
+                ['id' => $idBarang]
+            );
+
+            $b = get_barang($idBarang);
+
+            if (!$b || $b['status'] !== 'aktif') {
+                return 'Ada barang yang tidak aktif atau tidak ditemukan.';
+            }
+
+            if ((int)$b['org'] === (int)$user['org']) {
+                return 'Tidak dapat meminjam barang milik organisasi sendiri.';
+            }
+
+            if ($b['org_verif'] !== 'terverifikasi') {
+                return 'Organisasi pemilik barang belum terverifikasi.';
+            }
+
+            if ($orgPemilik === null) {
+                $orgPemilik = (int)$b['org'];
+            } elseif ($orgPemilik !== (int)$b['org']) {
+                return 'Barang dalam satu pengajuan harus berasal dari satu OKI pemilik.';
+            }
+
+            if ($jumlah > stok_tersedia($idBarang, $dari, $sampai)) {
+                return 'Stok barang ' . $b['nama'] . ' tidak mencukupi.';
+            }
+
+            $barangList[] = [
+                'id' => $idBarang,
+                'jumlah' => $jumlah,
+                'nama' => $b['nama']
+            ];
+        }
+
+        // Buat satu transaksi peminjaman
+        $pid = (int)q_val("
+            INSERT INTO peminjaman (
+                id_organisasi_peminjam,
+                id_organisasi_pemilik,
+                keperluan,
+                catatan,
+                tgl_pengajuan,
+                tgl_pinjam,
+                tgl_kembali_rencana,
+                status
+            )
+            VALUES (
+                :pm, :pk, :kp, :ct, NOW(), :d, :s, 'menunggu'
+            )
+            RETURNING id_peminjaman
+        ", [
+            'pm' => $user['org'],
+            'pk' => $orgPemilik,
+            'kp' => $keperluan,
+            'ct' => $catatan,
+            'd' => $dari,
+            's' => $sampai
+        ]);
+
+        // Masukkan semua barang ke detail transaksi
+        foreach ($barangList as $b) {
+            q("
+                INSERT INTO detail_peminjaman (
+                    id_peminjaman, id_barang, jumlah
+                )
+                VALUES (:p, :b, :j)
+            ", [
+                'p' => $pid,
+                'b' => $b['id'],
+                'j' => $b['jumlah']
+            ]);
+        }
+
+        q("
+            INSERT INTO log_status (
+                id_peminjaman, id_user, status_lama,
+                status_baru, catatan, waktu_perubahan
+            )
+            VALUES (
+                :p, :u, '', 'menunggu',
+                'Pengajuan dibuat', NOW()
+            )
+        ", [
+            'p' => $pid,
+            'u' => $user['id']
+        ]);
+
+        $peminjam = q_val("
+            SELECT nama_organisasi
+            FROM organisasi
+            WHERE id_organisasi = :id
+        ", ['id' => $user['org']]);
+
+        $ringkasan = implode(', ', array_map(
+            fn($b) => $b['nama'] . ' ×' . $b['jumlah'],
+            $barangList
+        ));
+
+        notif_org(
+            $orgPemilik,
+            $pid,
+            'Pengajuan baru',
+            "$peminjam mengajukan peminjaman $ringkasan (#$pid)"
+        );
+
         return null;
     });
-    return $pid;
+
+    return $error === null ? $pid : null;
 }
 // Kirim notifikasi ke akun milik organisasi $org. $judul dipakai sebagai awalan pesan.
 function notif_org(int $org, int $pid, string $judul, string $pesan): void {
@@ -753,11 +1143,169 @@ function cek_stok_persetujuan(int $pid): ?string {
 function set_kondisi_keluar(int $pid, string $kondisi): void {
     q("UPDATE detail_peminjaman SET kondisi_keluar = :k WHERE id_peminjaman = :p", ['k' => $kondisi, 'p' => $pid]);
 }
-function set_pengembalian(int $pid, string $kondisi, string $catatan): void {
-    q("UPDATE detail_peminjaman SET kondisi_kembali = :k, catatan_kerusakan = :c WHERE id_peminjaman = :p",
-        ['k' => $kondisi, 'c' => $catatan, 'p' => $pid]);
-    q("UPDATE peminjaman SET tgl_kembali_aktual = :t WHERE id_peminjaman = :p", ['t' => date('Y-m-d'), 'p' => $pid]);
+
+function catat_pengembalian(int $pid, int $uid, array $items): ?string {
+    global $KONDISI;
+
+    if (empty($items)) {
+        return 'Pilih minimal satu barang untuk dikembalikan.';
+    }
+
+    // Kunci transaksi peminjaman
+    $p = q_row("
+        SELECT id_peminjaman, status
+        FROM peminjaman
+        WHERE id_peminjaman = :p
+        FOR UPDATE
+    ", ['p' => $pid]);
+
+    if (!$p || $p['status'] !== 'dipinjam') {
+        return 'Peminjaman tidak dalam status dipinjam.';
+    }
+
+    $detailTerpilih = [];
+
+    // Validasi setiap barang
+    foreach ($items as $item) {
+        $idDetail = (int)($item['id_detail'] ?? 0);
+        $jumlah = (int)($item['jumlah_kembali'] ?? 0);
+        $kondisi = $item['kondisi_kembali'] ?? '';
+
+        if ($idDetail <= 0 || $jumlah <= 0) {
+            return 'Jumlah pengembalian harus lebih dari nol.';
+        }
+
+        // Cegah detail barang yang sama dikirim dua kali
+        if (isset($detailTerpilih[$idDetail])) {
+            return 'Barang yang sama tidak boleh dimasukkan dua kali.';
+        }
+
+        $detailTerpilih[$idDetail] = true;
+
+        $detail = q_row("
+            SELECT
+                dp.jumlah,
+                COALESCE((
+                    SELECT SUM(dr.jumlah_kembali)
+                    FROM detail_pengembalian dr
+                    WHERE dr.id_detail = dp.id_detail
+                ), 0) AS sudah_kembali
+            FROM detail_peminjaman dp
+            WHERE dp.id_detail = :d
+              AND dp.id_peminjaman = :p
+            FOR UPDATE
+        ", [
+            'd' => $idDetail,
+            'p' => $pid
+        ]);
+
+        if (!$detail) {
+            return 'Barang tidak ditemukan dalam transaksi ini.';
+        }
+
+        $sisa = (int)$detail['jumlah']
+              - (int)$detail['sudah_kembali'];
+
+        if ($jumlah > $sisa) {
+            return 'Jumlah pengembalian melebihi sisa barang.';
+        }
+
+        if (!in_array($kondisi, $KONDISI, true)) {
+            return 'Kondisi barang tidak valid.';
+        }
+    }
+
+    // Buat catatan aktivitas pengembalian
+    $idPengembalian = (int)q_val("
+        INSERT INTO pengembalian (id_peminjaman, id_user)
+        VALUES (:p, :u)
+        RETURNING id_pengembalian
+    ", [
+        'p' => $pid,
+        'u' => $uid
+    ]);
+
+    // Simpan detail barang yang dikembalikan
+    foreach ($items as $item) {
+        q("
+            INSERT INTO detail_pengembalian (
+                id_pengembalian,
+                id_detail,
+                jumlah_kembali,
+                kondisi_kembali,
+                catatan_kerusakan
+            )
+            VALUES (:pg, :d, :j, :k, :c)
+        ", [
+            'pg' => $idPengembalian,
+            'd' => (int)$item['id_detail'],
+            'j' => (int)$item['jumlah_kembali'],
+            'k' => $item['kondisi_kembali'],
+            'c' => $item['catatan_kerusakan'] ?? null
+        ]);
+    }
+
+    // Periksa apakah masih ada barang yang belum dikembalikan
+    $sisa = (int)q_val("
+        SELECT COUNT(*)
+        FROM detail_peminjaman dp
+        WHERE dp.id_peminjaman = :p
+          AND dp.jumlah > COALESCE((
+              SELECT SUM(dr.jumlah_kembali)
+              FROM detail_pengembalian dr
+              WHERE dr.id_detail = dp.id_detail
+          ), 0)
+    ", ['p' => $pid]);
+
+    // Selesaikan peminjaman jika seluruh barang sudah kembali
+    if ($sisa === 0) {
+        q("
+            UPDATE peminjaman
+            SET tgl_kembali_aktual = CURRENT_DATE
+            WHERE id_peminjaman = :p
+        ", ['p' => $pid]);
+
+        $ok = ubah_status(
+            $pid,
+            $uid,
+            'dipinjam',
+            'selesai',
+            'Seluruh barang telah dikembalikan.'
+        );
+
+        if (!$ok) {
+            return 'Gagal memperbarui status peminjaman.';
+        }
+    }
+
+    return null;
 }
+
+
+function riwayat_pengembalian($pid): array {
+    return q_all("
+        SELECT
+            to_char(pg.tgl_pengembalian, 'DD/MM/YYYY HH24:MI') AS waktu,
+            b.nama_barang AS nama,
+            dk.jumlah_kembali,
+            dk.kondisi_kembali,
+            dk.catatan_kerusakan,
+            COALESCE(u.email, 'Sistem') AS petugas
+        FROM pengembalian pg
+        JOIN detail_pengembalian dk
+            ON dk.id_pengembalian = pg.id_pengembalian
+        JOIN detail_peminjaman dp
+            ON dp.id_detail = dk.id_detail
+        JOIN barang b
+            ON b.id_barang = dp.id_barang
+        LEFT JOIN users u
+            ON u.id_user = pg.id_user
+        WHERE pg.id_peminjaman = :pid
+        ORDER BY pg.tgl_pengembalian DESC,
+                 dk.id_detail_pengembalian DESC
+    ", ['pid' => $pid]);
+}
+
 // Status tampilan: "dipinjam" yang lewat tanggal rencana dianggap terlambat.
 function status_tampil(array $p): string {
     return ($p['status'] === 'dipinjam' && $p['tgl_rencana'] < date('Y-m-d')) ? 'terlambat' : $p['status'];

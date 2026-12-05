@@ -2,7 +2,7 @@
 session_start();
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/data.php';
-$user = require_login(['admin', 'oki']);
+$user = require_login (['admin', 'oki']);
 $admin = $user['role'] === 'admin';
 $org_id = $user['org'] ?? ($user['id_organisasi'] ?? ($_SESSION['org'] ?? 0));
 $orgFilter = $admin ? 0 : $org_id;
