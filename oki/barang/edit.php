@@ -1,4 +1,3 @@
-
 <?php
 $page_title = "Ubah Barang";
 $wajib_login = ['oki'];
@@ -35,16 +34,22 @@ $v = fn(string $k, $default) => $old[$k] ?? $default;
         <input type="hidden" name="id"
                value="<?php echo (int)$b['id']; ?>">
 
+        <label for="kode">Kode Barang</label>
+        <input type="text" id="kode" name="kode"
+               maxlength="50"
+               value="<?php echo e($v('kode', $b['kode'])); ?>"
+               required>
+
         <label for="nama">Nama Barang</label>
         <input type="text" id="nama" name="nama"
-               maxlength="150"
+               maxlength="100"
                value="<?php echo e($v('nama', $b['nama'])); ?>"
                required>
 
         <label for="deskripsi">Deskripsi (opsional)</label>
         <textarea id="deskripsi" name="deskripsi"
                   rows="3" maxlength="500"><?php
-            echo e($v('deskripsi', $b['deskripsi']));
+            echo e($v('deskripsi', $b['deskripsi'] ?? ''));
         ?></textarea>
 
         <label for="kategori">Kategori</label>
@@ -58,16 +63,22 @@ $v = fn(string $k, $default) => $old[$k] ?? $default;
             <?php endforeach; ?>
         </select>
 
-        <label for="jumlah">Jumlah Total</label>
-        <input type="number" id="jumlah" name="jumlah"
-               min="1"
-               value="<?php echo e($v('jumlah', $b['total'])); ?>"
+        <label for="pj_nama">Nama Penanggung Jawab Barang</label>
+        <input type="text" id="pj_nama" name="pj_nama"
+               maxlength="100"
+               value="<?php echo e($v('pj_nama', $b['pj_nama'])); ?>"
+               required>
+
+        <label for="pj_telp">No. Telepon Penanggung Jawab</label>
+        <input type="tel" id="pj_telp" name="pj_telp"
+               maxlength="20"
+               value="<?php echo e($v('pj_telp', $b['pj_telp'])); ?>"
                required>
 
         <label for="maks">Maksimal Durasi Pinjam (hari)</label>
         <input type="number" id="maks" name="maks"
                min="1"
-               value="<?php echo e($v('maks', $b['maks'])); ?>"
+               value="<?php echo e($v('maks', $b['maks'] ?? '')); ?>"
                required>
 
         <label for="kondisi">Kondisi</label>
@@ -76,7 +87,7 @@ $v = fn(string $k, $default) => $old[$k] ?? $default;
                 <option value="<?php echo e($k); ?>"
                     <?php echo $v('kondisi', $b['kondisi']) === $k
                     ? 'selected' : ''; ?>>
-                    <?php echo e(ucfirst($k)); ?>
+                    <?php echo e(ucfirst(str_replace('_', ' ', $k))); ?>
                 </option>
             <?php endforeach; ?>
         </select>
@@ -84,14 +95,14 @@ $v = fn(string $k, $default) => $old[$k] ?? $default;
         <label for="lokasi">Lokasi Penyimpanan</label>
         <input type="text" id="lokasi" name="lokasi"
                maxlength="150"
-               value="<?php echo e($v('lokasi', $b['lokasi'])); ?>">
+               value="<?php echo e($v('lokasi', $b['lokasi'] ?? '')); ?>">
 
         <label for="foto">Foto Barang (opsional, maks. 2 MB)</label>
 
-        <?php if (!empty($b['foto'])): ?>
+        <?php if (!empty($b['foto_url'])): ?>
             <p>Foto saat ini:</p>
             <img
-                src="<?php echo $base . e($b['foto']); ?>"
+                src="<?php echo e($b['foto_url']); ?>"
                 alt="<?php echo e($b['nama']); ?>"
                 style="width:200px;height:150px;object-fit:cover;border-radius:8px;"
             >

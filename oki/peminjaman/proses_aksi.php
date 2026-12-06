@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 require_once __DIR__ . '/../../includes/config.php';
@@ -28,24 +27,24 @@ if (!$p) {
     $gagal('Peminjaman tidak ditemukan.');
 }
 
+// aksi => status peminjaman yang disyaratkan
 $syarat = [
-    'setuju' => 'menunggu',
-    'tolak' => 'menunggu',
-    'serah' => 'disetujui',
-    'kembali' => 'dipinjam',
-    'batal' => 'menunggu'
+    'putuskan' => 'menunggu',   // persetujuan per barang (menggantikan setuju/tolak)
+    'serah'    => 'disetujui',
+    'kembali'  => 'dipinjam',
+    'batal'    => 'menunggu'
 ];
 
 if (!isset($syarat[$aksi])) {
     $gagal('Aksi tidak dikenal.');
 }
 
-// Pemeriksaan hak akses
+// Pemeriksaan hak akses (peminjam = organisasi dari user yang mengajukan)
 if ($aksi === 'batal') {
-    if ($p['peminjam'] !== $user['org']) {
+    if ((int)$p['peminjam'] !== (int)$user['org']) {
         $gagal('Bukan pengajuan Anda.');
     }
-} elseif ($p['pemilik'] !== $user['org']) {
+} elseif ((int)$p['pemilik'] !== (int)$user['org']) {
     $gagal('Bukan barang milik OKI Anda.');
 }
 
@@ -54,68 +53,79 @@ if ($p['status'] !== $syarat[$aksi]) {
     $gagal('Status harus ' . $syarat[$aksi] . '.');
 }
 
-$kondisi = $_POST['kondisi'] ?? '';
-$alasan = trim($_POST['alasan'] ?? '');
-$catatan = trim($_POST['catatan'] ?? '');
+/* ---------- baca dan validasi input per aksi ---------- */
+$keputusan = [];   // putuskan: [id_detail => ['status' => ..., 'alasan' => ...]]
+$kondisiMap = [];  // serah: [id_detail => kondisi_keluar]
+$items = [];       // kembali: daftar unit yang dikembalikan
 
-// Validasi kondisi serah terima
-if ($aksi === 'serah' && !in_array($kondisi, $KONDISI, true)) {
-    $gagal('Kondisi tidak valid.');
+if ($aksi === 'putuskan') {
+    $in = $_POST['keputusan'] ?? [];
+    if (!is_array($in) || empty($in)) {
+        $gagal('Data keputusan tidak ditemukan.');
+    }
+    foreach ($in as $idDetail => $row) {
+        $st = is_array($row) ? ($row['status'] ?? '') : '';
+        if (!in_array($st, ['disetujui', 'ditolak'], true)) {
+            $gagal('Setiap barang harus diputuskan: disetujui atau ditolak.');
+        }
+        $alasan = trim((string)($row['alasan'] ?? ''));
+        if ($st === 'ditolak' && $alasan === '') {
+            $gagal('Isi alasan penolakan untuk barang yang ditolak.');
+        }
+        $keputusan[(int)$idDetail] = ['status' => $st, 'alasan' => $alasan];
+    }
 }
 
-// Validasi alasan penolakan
-if ($aksi === 'tolak' && $alasan === '') {
-    $gagal('Isi alasan penolakan.');
+if ($aksi === 'serah') {
+    $in = $_POST['kondisi'] ?? [];
+    if (!is_array($in) || empty($in)) {
+        $gagal('Kondisi keluar barang belum diisi.');
+    }
+    foreach ($in as $idDetail => $k) {
+        if (!in_array($k, $KONDISI, true)) {
+            $gagal('Kondisi keluar salah satu barang tidak valid.');
+        }
+        $kondisiMap[(int)$idDetail] = $k;
+    }
 }
-
-
-// Ambil data pengembalian per barang
-$items = [];
 
 if ($aksi === 'kembali') {
-    $data_items = $_POST['items'] ?? [];
-
-    if (!is_array($data_items) || empty($data_items)) {
-        $gagal('Masukkan barang yang ingin dikembalikan.');
+    $in = $_POST['items'] ?? [];
+    if (!is_array($in) || empty($in)) {
+        $gagal('Pilih barang yang ingin dikembalikan.');
     }
-
-    foreach ($data_items as $item) {
+    foreach ($in as $item) {
         if (!is_array($item)) {
             $gagal('Data pengembalian tidak valid.');
         }
-
-        $detail_id = (int)($item['id_detail'] ?? 0);
-        $jumlah = (int)($item['jumlah_kembali'] ?? 0);
-        $kondisi_item = $item['kondisi_kembali'] ?? '';
-        $catatan_item = trim($item['catatan_kerusakan'] ?? '');
-
-        // Jumlah nol dilewati
-        if ($jumlah === 0) {
+        // Hanya unit yang dicentang
+        if (empty($item['kembali'])) {
             continue;
         }
 
-        if ($detail_id <= 0 || $jumlah < 1) {
+        $detail_id = (int)($item['id_detail'] ?? 0);
+        $kondisi_item = $item['kondisi_kembali'] ?? '';
+
+        if ($detail_id <= 0) {
             $gagal('Data barang yang dikembalikan tidak valid.');
         }
-
         if (!in_array($kondisi_item, $KONDISI, true)) {
             $gagal('Kondisi salah satu barang tidak valid.');
         }
 
         $items[] = [
             'id_detail' => $detail_id,
-            'jumlah_kembali' => $jumlah,
             'kondisi_kembali' => $kondisi_item,
-            'catatan_kerusakan' => $catatan_item
+            'catatan_kerusakan' => trim((string)($item['catatan_kerusakan'] ?? ''))
         ];
     }
 
     if (empty($items)) {
-        $gagal('Masukkan jumlah barang yang ingin dikembalikan.');
+        $gagal('Centang minimal satu barang yang dikembalikan.');
     }
 }
 
-// Semua perubahan dijalankan dalam satu transaksi
+/* ---------- semua perubahan dijalankan dalam satu transaksi ---------- */
 $STATUS_BERUBAH = 'Status peminjaman sudah berubah, muat ulang halaman.';
 
 $err = transaksi(function () use (
@@ -123,53 +133,33 @@ $err = transaksi(function () use (
     $id,
     $user,
     $syarat,
-    $kondisi,
-    $alasan,
-    $catatan,
+    $keputusan,
+    $kondisiMap,
     $items,
     $STATUS_BERUBAH
 ) {
     $dari = $syarat[$aksi];
 
-    if ($aksi === 'setuju') {
-        // Cek ulang stok saat persetujuan
-        $galat = cek_stok_persetujuan($id);
-        if ($galat !== null) {
-            return $galat;
-        }
-
-        $ok = ubah_status(
-            $id,
-            $user['id'],
-            $dari,
-            'disetujui',
-            'Disetujui pemilik'
-        );
-
-    } elseif ($aksi === 'tolak') {
-        $ok = ubah_status(
-            $id,
-            $user['id'],
-            $dari,
-            'ditolak',
-            'Ditolak',
-            $alasan
-        );
+    if ($aksi === 'putuskan') {
+        // Persetujuan per barang; status peminjaman menjadi 'disetujui' bila minimal satu barang
+        // disetujui, selain itu 'ditolak'. Bentrok jadwal dicek ulang di dalam fungsi ini.
+        return simpan_persetujuan($id, $user['id'], $keputusan);
 
     } elseif ($aksi === 'serah') {
-        set_kondisi_keluar($id, $kondisi);
+        // Kondisi keluar dicatat per unit, lalu semua barang yang disetujui berstatus 'dipinjam'
+        set_kondisi_keluar($id, $kondisiMap);
 
         $ok = ubah_status(
             $id,
             $user['id'],
             $dari,
             'dipinjam',
-            'Serah terima, kondisi ' . $kondisi
+            'Serah terima barang'
         );
 
     } elseif ($aksi === 'kembali') {
-        // Catat pengembalian per barang.
-        // Fungsi ini juga menentukan apakah semua barang sudah kembali.
+        // Catat pengembalian per unit. Fungsi ini juga menentukan apakah semua barang sudah kembali
+        // (status otomatis menjadi 'selesai').
         return catat_pengembalian($id, $user['id'], $items);
 
     } else {
@@ -191,6 +181,8 @@ if ($err !== null) {
 
 if ($aksi === 'kembali') {
     set_flash('success', 'Pengembalian barang berhasil dicatat.');
+} elseif ($aksi === 'putuskan') {
+    set_flash('success', 'Keputusan persetujuan tersimpan.');
 } else {
     set_flash('success', 'Status peminjaman diperbarui.');
 }

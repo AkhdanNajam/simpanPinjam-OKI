@@ -1,9 +1,17 @@
 <?php
-$KONDISI = ['baik', 'rusak ringan', 'rusak berat'];
+date_default_timezone_set('Asia/Jakarta');
+
+// Nilai harus sama persis dengan constraint di database (chk_kondisi_*, chk_jenis_oki).
+$KONDISI = ['baik', 'rusak_ringan', 'rusak_berat'];
 $JENIS_OKI = ['LT', 'HMJ', 'UKM', 'Lainnya'];
 
 // Cegah input pengguna terbaca sebagai HTML (XSS).
 function e($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
+
+// Label kondisi untuk ditampilkan: "rusak_ringan" -> "Rusak ringan". Nilai di database tetap pakai garis bawah.
+function label_kondisi(?string $k): string {
+    return $k ? ucfirst(str_replace('_', ' ', $k)) : '-';
+}
 
 // Path relatif ke root proyek (logika yang sama dengan $base di header.php), dipakai untuk redirect.
 function url(string $path = ''): string {

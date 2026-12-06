@@ -736,6 +736,7 @@ function get_peminjaman($id) {
 function item_peminjaman($pid): array {
     return q_all("
         SELECT dp.id_detail, b.id_barang, b.kode_barang AS kode, b.nama_barang AS nama,
+               b.kondisi AS kondisi_barang,
                dp.status_persetujuan, dp.alasan_penolakan, dp.kondisi_keluar, dp.catatan,
                dk.kondisi_kembali, dk.catatan_kerusakan,
                to_char(pg.tgl_pengembalian AT TIME ZONE 'Asia/Jakarta', 'DD/MM/YYYY HH24:MI') AS waktu_kembali,
@@ -956,8 +957,24 @@ function simpan_persetujuan(int $pid, int $uid, array $keputusan): ?string {
     $ket = $setuju ? count($setuju) . ' dari ' . count($detail) . ' barang disetujui' : 'Semua barang ditolak';
     return ubah_status($pid, $uid, 'menunggu', $baru, $ket) ? null : 'Status peminjaman sudah berubah.';
 }
-// Catat kondisi barang saat diserahkan. $kondisi = null -> pakai kondisi barang saat ini. Hanya barang yang disetujui.
-function set_kondisi_keluar(int $pid, ?string $kondisi = null): void {
+// Catat kondisi barang saat diserahkan (hanya barang yang disetujui).
+// $kondisi bisa berupa: array [id_detail => kondisi] (per unit), string (sama untuk semua), atau null.
+// Unit yang tidak disebut kondisinya diisi dengan kondisi barang saat ini.
+function set_kondisi_keluar(int $pid, $kondisi = null): void {
+    if (is_array($kondisi)) {
+        foreach ($kondisi as $idDetail => $k) {
+            if (!in_array($k, KONDISI_VALID, true)) continue;
+            q("UPDATE detail_peminjaman SET kondisi_keluar = :k
+               WHERE id_detail = :d AND id_peminjaman = :p AND status_persetujuan = 'disetujui'",
+                ['k' => $k, 'd' => (int)$idDetail, 'p' => $pid]);
+        }
+        $kondisi = null; // sisanya: pakai kondisi barang saat ini
+        q("UPDATE detail_peminjaman dp SET kondisi_keluar = b.kondisi
+           FROM barang b
+           WHERE b.id_barang = dp.id_barang AND dp.id_peminjaman = :p
+             AND dp.status_persetujuan = 'disetujui' AND dp.kondisi_keluar IS NULL", ['p' => $pid]);
+        return;
+    }
     q("UPDATE detail_peminjaman dp
        SET kondisi_keluar = COALESCE(CAST(:k AS varchar), b.kondisi)
        FROM barang b
@@ -1071,4 +1088,3 @@ function reset_data_demo(): void {
                 detail_peminjaman, peminjaman, barang, kategori, users, organisasi RESTART IDENTITY CASCADE");
     db()->exec(file_get_contents(dirname(__DIR__) . '/database/seed.sql'));
 }
-/* ---------- reset data demo ---------- */

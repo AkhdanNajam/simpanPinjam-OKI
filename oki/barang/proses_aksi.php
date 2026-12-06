@@ -17,13 +17,19 @@ if (!$b || $b['org'] !== $user['org']) {
 }
 
 if ($aksi === 'toggle') {
-    toggle_barang($id);
+    // Unit yang sedang dipinjam atau masih terjadwal tidak bisa dinonaktifkan.
+    $galat = toggle_barang($id);
+    if ($galat !== null) {
+        set_flash('error', $galat);
+        redirect($kembali);
+    }
     set_flash('success', 'Status barang diperbarui.');
 } elseif ($aksi === 'hapus') {
     if (barang_pernah_dipinjam($id)) {
         set_flash('error', 'Barang punya riwayat peminjaman, nonaktifkan saja.');
         redirect($kembali);
     }
+    // hapus_barang() ikut menghapus foto-fotonya (file lokal / baris foto_barang).
     hapus_barang($id);
     set_flash('success', 'Barang dihapus.');
 } else {

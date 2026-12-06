@@ -8,83 +8,82 @@ csrf_cek('katalog/list.php');
 wajib_verified($user, 'katalog/list.php');
 
 $keperluan = trim($_POST['keperluan'] ?? '');
-$catatan = trim($_POST['catatan'] ?? '');
-$mentah = is_array($_POST['items'] ?? null) ? array_values($_POST['items']) : [];
+$catatan   = trim($_POST['catatan'] ?? '');
+$pj_nama   = trim($_POST['pj_nama'] ?? '');
+$pj_telp   = trim($_POST['pj_telp'] ?? '');
+$f         = trim($_POST['tgl_pinjam'] ?? '');
+$t         = trim($_POST['tgl_kembali'] ?? '');
+
+// Daftar id unit barang (satu id = satu unit fisik), tanpa duplikat
+$ids = [];
+foreach ((is_array($_POST['barang'] ?? null) ? $_POST['barang'] : []) as $v) {
+    $id = (int)$v;
+    if ($id > 0) $ids[$id] = $id;
+}
+$ids = array_values($ids);
 
 // Data lama untuk mengisi ulang form bila ada yang salah
 $old = [
+    'barang' => $ids,
+    'tgl_pinjam' => $f,
+    'tgl_kembali' => $t,
+    'pj_nama' => $pj_nama,
+    'pj_telp' => $pj_telp,
     'keperluan' => $keperluan,
     'catatan' => $catatan,
-    'items' => array_map(fn($r) => [
-        'barang' => (int)($r['barang'] ?? 0),
-        'jumlah' => (int)($r['jumlah'] ?? 1),
-        'tgl_pinjam' => trim($r['tgl_pinjam'] ?? ''),
-        'tgl_kembali' => trim($r['tgl_kembali'] ?? ''),
-    ], $mentah),
 ];
-$idPertama = (int)($mentah[0]['barang'] ?? 0);
-if ($idPertama <= 0) {
+
+if (!$ids) {
     set_flash('error', 'Pilih minimal satu barang.');
     redirect('katalog/list.php');
 }
-$balik = 'oki/peminjaman/ajukan.php?id=' . $idPertama;
+$balik = 'oki/peminjaman/ajukan.php?id=' . $ids[0];
 
 $errors = [];
 if ($keperluan === '') $errors[] = 'Keperluan wajib diisi.';
+if ($pj_nama === '') $errors[] = 'Nama penanggung jawab wajib diisi.';
+elseif (mb_strlen($pj_nama) > 100) $errors[] = 'Nama penanggung jawab maksimal 100 karakter.';
+if ($pj_telp === '') $errors[] = 'No. telepon penanggung jawab wajib diisi.';
+elseif (!preg_match('/^[0-9+()\s\-]{6,20}$/', $pj_telp)) $errors[] = 'No. telepon penanggung jawab tidak valid.';
 
-$items = [];        // untuk buat_peminjaman(): id + jumlah
-$dipakai = [];
-$awal = $akhir = null;
-$maksMin = PHP_INT_MAX;
-$hari = date('Y-m-d');
+$hari = hari_ini();
+$tanggalOk = true;
+if (!tgl_valid($f) || !tgl_valid($t)) { $errors[] = 'Isi tanggal pinjam dan tanggal kembali dengan benar.'; $tanggalOk = false; }
+elseif ($f < $hari) { $errors[] = 'Tanggal pinjam tidak boleh di masa lalu.'; $tanggalOk = false; }
+elseif ($t < $f) { $errors[] = 'Tanggal kembali sebelum tanggal pinjam.'; $tanggalOk = false; }
+
 $orgPemilik = null;
+$maksMin = 0; // 0 = tanpa batas
+$daftar = [];
 
-foreach ($mentah as $r) {
-    $id = (int)($r['barang'] ?? 0);
-    $jumlah = $r['jumlah'] ?? '';
-    $f = trim($r['tgl_pinjam'] ?? '');
-    $t = trim($r['tgl_kembali'] ?? '');
-
+foreach ($ids as $id) {
     $b = get_barang($id);
-    if (!$b || $b['status'] !== 'aktif' || $b['org'] === $user['org'] || $b['org_verif'] !== 'terverifikasi') {
+    if (!$b || !in_array($b['status'], ['tersedia', 'dipinjam'], true) || $b['org'] === $user['org'] || $b['org_verif'] !== 'terverifikasi') {
         $errors[] = 'Ada barang yang tidak tersedia untuk dipinjam.';
         continue;
     }
-    $n = $b['nama'];
-
-    if (isset($dipakai[$id])) { $errors[] = "$n dimasukkan dua kali."; continue; }
-    $dipakai[$id] = true;
+    $n = $b['nama'] . ' (' . $b['kode'] . ')';
 
     if ($orgPemilik === null) $orgPemilik = (int)$b['org'];
     elseif ($orgPemilik !== (int)$b['org']) $errors[] = 'Semua barang harus berasal dari satu OKI pemilik.';
 
-    if (!int_positif($jumlah)) { $errors[] = "Jumlah $n minimal 1."; continue; }
-    if (!tgl_valid($f) || !tgl_valid($t)) { $errors[] = "Isi tanggal pinjam dan kembali $n dengan benar."; continue; }
-    if ($f < $hari) { $errors[] = "Tanggal pinjam $n tidak boleh di masa lalu."; continue; }
-    if ($t < $f) { $errors[] = "Tanggal kembali $n sebelum tanggal pinjam."; continue; }
-    if (jumlah_hari($f, $t) > $b['maks']) { $errors[] = "$n melebihi batas maksimal {$b['maks']} hari."; continue; }
-
-    $items[] = ['id' => $id, 'jumlah' => (int)$jumlah, 'nama' => $n];
-    $awal = ($awal === null || $f < $awal) ? $f : $awal;
-    $akhir = ($akhir === null || $t > $akhir) ? $t : $akhir;
-    $maksMin = min($maksMin, (int)$b['maks']);
+    if (!empty($b['maks'])) $maksMin = $maksMin === 0 ? (int)$b['maks'] : min($maksMin, (int)$b['maks']);
+    $daftar[] = ['id' => $id, 'nama' => $n];
 }
 
-if (!$items && !$errors) $errors[] = 'Pilih minimal satu barang.';
-
-if (!$errors) {
-    // Versi sederhana: seluruh barang dicatat untuk rentang terluas, jadi rentang itu harus muat di batas terpendek
-    $lamaRentang = jumlah_hari($awal, $akhir);
-    if ($lamaRentang > $maksMin) {
-        $errors[] = "Rentang $lamaRentang hari melebihi batas $maksMin hari milik barang dengan batas terpendek. Persempit tanggalnya.";
+// Satu rentang tanggal untuk seluruh barang, jadi harus muat di batas hari terpendek
+if (!$errors && $tanggalOk && $maksMin > 0) {
+    $lama = jumlah_hari($f, $t);
+    if ($lama > $maksMin) {
+        $errors[] = "Rentang $lama hari melebihi batas $maksMin hari milik barang dengan batas terpendek. Persempit tanggalnya.";
     }
 }
 
-if (!$errors) {
-    foreach ($items as $it) {
-        $sisa = stok_tersedia($it['id'], $awal, $akhir);
-        if ($it['jumlah'] > $sisa) {
-            $errors[] = "Stok {$it['nama']} tidak cukup / bentrok jadwal (tersedia $sisa).";
+// Cek ketersediaan tiap unit pada rentang tanggal
+if (!$errors && $tanggalOk) {
+    foreach ($daftar as $d) {
+        if (!unit_tersedia($d['id'], $f, $t)) {
+            $errors[] = "{$d['nama']} sudah terpakai / bentrok jadwal pada tanggal tersebut.";
         }
     }
 }
@@ -95,16 +94,11 @@ if ($errors) {
     redirect($balik);
 }
 
-$pid = buat_peminjaman(
-    $user,
-    array_map(fn($it) => ['id' => $it['id'], 'jumlah' => $it['jumlah']], $items),
-    $awal,
-    $akhir,
-    $keperluan,
-    $catatan
-);
+// buat_peminjaman() mengecek ulang dengan kunci baris barang, lalu menyimpan semuanya dalam satu transaksi
+$galat = null;
+$pid = buat_peminjaman($user, $ids, $f, $t, $keperluan, $catatan, $pj_nama, $pj_telp, $galat);
 if ($pid === null) {
-    set_flash('error', 'Stok tidak cukup / bentrok jadwal.');
+    set_flash('error', $galat ?: 'Pengajuan gagal, barang bentrok jadwal.');
     $_SESSION['old'] = $old;
     redirect($balik);
 }
