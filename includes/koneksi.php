@@ -9,11 +9,11 @@ function db(): PDO {
         return $pdo;
     }
 
-    $host = getenv('DB_HOST') ?: 'ep-wandering-river-bdu4nu5s.c-8.us-east-2.aws.neon.tech';
+    $host = getenv('DB_HOST') ?: 'ep-late-sound-biewdjoa-pooler.c-5.ap-southeast-1.aws.neon.tech';
     $port = getenv('DB_PORT') ?: '5432';
-    $nama = getenv('DB_NAME') ?: 'simpinjam_oki';
+    $nama = getenv('DB_NAME') ?: 'neondb';
     $user = getenv('DB_USER') ?: 'neondb_owner';
-    $pass = getenv('DB_PASS') ?: 'npg_S7FclQi5vbAx';
+    $pass = getenv('DB_PASS') ?: 'npg_lBEy1kM3GtzV';
 
     if (!$host || !$nama || !$user || !$pass) {
         error_log('Konfigurasi database belum lengkap.');
