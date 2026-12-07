@@ -1,6 +1,6 @@
-
 <?php
 $page_title = "Detail Barang";
+// $wajib_login sengaja TIDAK didefinisikan: detail barang bisa dilihat tamu (sama seperti katalog).
 include __DIR__ . '/../includes/header.php';
 
 $id = (int)($_GET['id'] ?? 0);
@@ -9,7 +9,7 @@ $b = get_barang($id);
 $boleh = $b && (
     ($user && $user['role'] === 'admin') ||
     ($user && $user['role'] === 'oki' && $b['org'] === $user['org']) ||
-    ($b['status'] === 'aktif' && $b['org_verif'] === 'terverifikasi')
+    ($b['status'] !== 'nonaktif' && $b['org_verif'] === 'terverifikasi')
 );
 
 if (!$boleh) {
@@ -17,28 +17,33 @@ if (!$boleh) {
     redirect('katalog/list.php');
 }
 
+// Satu barang = satu unit fisik: bisa diajukan bila statusnya tersedia dan tidak terpakai hari ini
+$hariIni = hari_ini();
+$milikSendiri = $user && $user['role'] === 'oki' && $b['org'] === $user['org'];
+$bebasHariIni = (terpakai_per_hari($b['id'], $hariIni, $hariIni)[$hariIni] ?? 0) === 0;
+
 $bisaPinjam = $user &&
     $user['role'] === 'oki' &&
-    $b['org'] !== $user['org'] &&
-    $b['status'] === 'aktif' &&
+    !$milikSendiri &&
+    $b['status'] === 'tersedia' &&
+    $bebasHariIni &&
     $b['org_verif'] === 'terverifikasi';
 ?>
 
 <section class="detail-page">
 
     <div class="detail-heading">
-        <a href="list.php" class="detail-back">&larr;</a>
+        <a href="<?php echo $milikSendiri ? '../oki/barang/saya.php' : 'list.php'; ?>" class="detail-back">&larr;</a>
         <h2>Detail Barang</h2>
     </div>
 
     <div class="detail-card">
 
         <div class="detail-photo">
-            <?php if (!empty($b['foto']) &&
-                strpos($b['foto'], 'db://') !== 0): ?>
+            <?php if (!empty($b['foto_url'])): ?>
 
                 <img
-                    src="<?php echo $base . e($b['foto']); ?>"
+                    src="<?php echo e($b['foto_url']); ?>"
                     alt="<?php echo e($b['nama']); ?>"
                 >
 
@@ -53,6 +58,11 @@ $bisaPinjam = $user &&
         <div class="detail-info">
 
             <div class="detail-field">
+                <label>Kode Barang</label>
+                <div><code><?php echo e($b['kode']); ?></code></div>
+            </div>
+
+            <div class="detail-field">
                 <label>Nama Barang</label>
                 <div><?php echo e($b['nama']); ?></div>
             </div>
@@ -63,19 +73,19 @@ $bisaPinjam = $user &&
             </div>
 
             <div class="detail-field">
-                <label>Jumlah Unit</label>
-                <div><?php echo (int)$b['total']; ?> Unit</div>
+                <label>Status</label>
+                <div><?php echo badge($b['status']); ?></div>
             </div>
 
             <div class="detail-field">
                 <label>Kondisi</label>
-                <div><?php echo e(ucfirst($b['kondisi'])); ?></div>
+                <div><?php echo e(label_kondisi($b['kondisi'])); ?></div>
             </div>
 
             <div class="detail-field">
                 <label>Deskripsi</label>
                 <div>
-                    <?php echo $b['deskripsi'] !== ''
+                    <?php echo !empty($b['deskripsi'])
                         ? nl2br(e($b['deskripsi']))
                         : 'Tidak ada deskripsi.'; ?>
                 </div>
@@ -94,11 +104,22 @@ $bisaPinjam = $user &&
             </div>
 
             <div class="detail-field">
+                <label>Penanggung Jawab</label>
+                <div>
+                    <?php echo e($b['pj_nama']); ?>
+                    <?php if (!empty($b['pj_telp'])): ?>
+                        <br><small><?php echo e($b['pj_telp']); ?></small>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <div class="detail-field">
                 <label>Maksimal Peminjaman</label>
-                <div><?php echo (int)$b['maks']; ?> Hari</div>
+                <div><?php echo !empty($b['maks']) ? (int)$b['maks'] . ' Hari' : '-'; ?></div>
             </div>
 
             <div class="detail-action">
+
                 <?php if ($bisaPinjam): ?>
 
                     <a class="btn"

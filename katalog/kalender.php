@@ -1,36 +1,46 @@
 <?php
 $page_title = "Kalender Ketersediaan";
-$wajib_login = [];
+// $wajib_login sengaja TIDAK didefinisikan: kalender bisa dilihat tamu (sama seperti katalog).
 include __DIR__ . '/../includes/header.php';
 $b = get_barang((int)($_GET['id'] ?? 0));
-$boleh = $b && ($user['role'] === 'admin' || $b['org'] === $user['org']
-    || ($b['status'] === 'aktif' && $b['org_verif'] === 'terverifikasi'));
+$boleh = $b && (
+    ($user && $user['role'] === 'admin') ||
+    ($user && $b['org'] === $user['org']) ||
+    ($b['status'] !== 'nonaktif' && $b['org_verif'] === 'terverifikasi')
+);
 if (!$boleh) { set_flash('error', 'Barang tidak ditemukan.'); redirect('katalog/list.php'); }
 
+$hariIni = hari_ini();
 $bulan = get_str('bulan');
-if (!bulan_valid($bulan)) $bulan = date('Y-m');
+if (!bulan_valid($bulan)) $bulan = substr($hariIni, 0, 7);
 $awal = new DateTime($bulan . '-01');
 $akhir = (clone $awal)->modify('last day of this month');
 $prev = (clone $awal)->modify('-1 month')->format('Y-m');
 $next = (clone $awal)->modify('+1 month')->format('Y-m');
+
+// Satu barang = satu unit fisik, jadi tiap tanggal hanya bernilai 0 (bebas) atau 1 (dipakai)
 $pakai = terpakai_per_hari($b['id'], $awal->format('Y-m-d'), $akhir->format('Y-m-d'));
 $jadwal = jadwal_barang($b['id'], $awal->format('Y-m-d'), $akhir->format('Y-m-d'));
-$hariIni = date('Y-m-d');
 $offset = (int)$awal->format('N') - 1;      // Senin = 0
 $jmlHari = (int)$akhir->format('j');
-$bisaPinjam = $user['role'] === 'oki' && $b['org'] !== $user['org'] && $b['status'] === 'aktif' && terverifikasi($user);
+
+$milikSendiri = $user && $user['role'] === 'oki' && $b['org'] === $user['org'];
+$bebasHariIni = (terpakai_per_hari($b['id'], $hariIni, $hariIni)[$hariIni] ?? 0) === 0;
+$bisaPinjam = $user && $user['role'] === 'oki' && !$milikSendiri
+    && $b['status'] === 'tersedia' && $bebasHariIni && terverifikasi($user);
 ?>
  <section>
  <h2>Kalender Ketersediaan: <?php echo e($b['nama']); ?></h2>
-<div style="display: grid; grid-template-columns: 160px auto; gap: 4px 8px; line-height: 1.6;">
+<div style="display: grid; grid-template-columns: 180px auto; gap: 4px 8px; line-height: 1.6;">
+    <span><strong>KODE BARANG</strong></span><span>: <?php echo e($b['kode']); ?></span>
     <span><strong>MILIK</strong></span><span>: <?php echo strtoupper(e($b['org_nama'])); ?></span>
     <span><strong>KATEGORI</strong></span><span>: <?php echo strtoupper(e($b['kategori'])); ?></span>
-    <span><strong>STOK TOTAL</strong></span><span>: <?php echo (int)$b['total']; ?></span>
-    <span><strong>MAKS PEMINJAMAN</strong></span><span>: <?php echo (int)$b['maks']; ?> Hari</span>
-    <span><strong>KONDISI</strong></span><span>: <?php echo strtoupper(e($b['kondisi'])); ?></span>
+    <span><strong>PENANGGUNG JAWAB</strong></span><span>: <?php echo e($b['pj_nama']); ?> (<?php echo e($b['pj_telp']); ?>)</span>
+    <span><strong>MAKS PEMINJAMAN</strong></span><span>: <?php echo !empty($b['maks']) ? (int)$b['maks'] . ' Hari' : '–'; ?></span>
+    <span><strong>KONDISI</strong></span><span>: <?php echo strtoupper(e(label_kondisi($b['kondisi']))); ?></span>
 </div>
-<?php if ($b['status'] !== 'aktif') echo '<div style="margin-top: 6px;">' . badge($b['status']) . '</div>'; ?>
- <?php if ($b['deskripsi'] !== ''): ?><p class="catatan"><?php echo e($b['deskripsi']); ?></p><?php endif; ?>
+<?php if ($b['status'] !== 'tersedia') echo '<div style="margin-top: 6px;">' . badge($b['status']) . '</div>'; ?>
+ <?php if (!empty($b['deskripsi'])): ?><p class="catatan"><?php echo e($b['deskripsi']); ?></p><?php endif; ?>
 
  <div class="kal-nav">
  <a class="btn" href="?id=<?php echo (int)$b['id']; ?>&amp;bulan=<?php echo e($prev); ?>">&larr;</a>
@@ -47,12 +57,11 @@ $bisaPinjam = $user['role'] === 'oki' && $b['org'] !== $user['org'] && $b['statu
  for ($i = 0; $i < $offset; $i++) { echo '<td class="kosong-sel"></td>'; $sel++; }
  for ($d = 1; $d <= $jmlHari; $d++) {
      $tgl = $bulan . '-' . sprintf('%02d', $d);
-     $terpakai = $pakai[$tgl] ?? 0;
-     $sisa = max(0, $b['total'] - $terpakai);
-     $kelas = $sisa === 0 ? 'penuh' : ($terpakai > 0 ? 'sebagian' : 'lega');
+     $dipakai = ($pakai[$tgl] ?? 0) > 0;
+     $kelas = $dipakai ? 'penuh' : 'lega';
      if ($tgl < $hariIni) $kelas .= ' lalu';
      if ($tgl === $hariIni) $kelas .= ' hari-ini';
-     echo '<td class="' . $kelas . '"><span class="tgl">' . $d . '</span><span class="sisa">' . $sisa . '/' . (int)$b['total'] . '</span></td>';
+     echo '<td class="' . $kelas . '"><span class="tgl">' . $d . '</span><span class="sisa">' . ($dipakai ? 'Dipakai' : 'Bebas') . '</span></td>';
      $sel++;
      if ($sel % 7 === 0 && $d < $jmlHari) echo '</tr><tr>';
  }
@@ -62,13 +71,13 @@ $bisaPinjam = $user['role'] === 'oki' && $b['org'] !== $user['org'] && $b['statu
  </tbody>
  </table>
  </div>
- <p class="catatan">Angka pada tiap tanggal = unit tersedia / stok total.
- <span class="legend lega">Tersedia</span> <span class="legend sebagian">Sebagian terpakai</span> <span class="legend penuh">Habis</span></p>
+ <p class="catatan">Setiap tanggal menunjukkan apakah unit ini sedang dipakai atau bebas.
+ <span class="legend lega">Bebas</span> <span class="legend penuh">Dipakai</span></p>
 
  <h3>Jadwal terpakai bulan ini</h3>
  <div class="table-responsive">
  <table>
- <thead><tr><th>#</th><th>Peminjam</th><th>Jumlah</th><th>Tanggal</th><th>Status</th><th>Keperluan</th></tr></thead>
+ <thead><tr><th>#</th><th>Peminjam</th><th>Penanggung jawab</th><th>Tanggal</th><th>Status</th><th>Keperluan</th></tr></thead>
  <tbody>
  <?php if (!$jadwal): ?>
  <tr><td colspan="6">Belum ada jadwal pada bulan ini.</td></tr>
@@ -76,7 +85,7 @@ $bisaPinjam = $user['role'] === 'oki' && $b['org'] !== $user['org'] && $b['statu
  <tr>
  <td><?php echo (int)$j['id']; ?></td>
  <td><?php echo e($j['peminjam']); ?></td>
- <td><?php echo (int)$j['jumlah']; ?></td>
+ <td><?php echo e($j['pj_nama']); ?> <small class="catatan"><?php echo e($j['pj_telp']); ?></small></td>
  <td><?php echo tgl_id($j['tgl_pinjam']); ?> – <?php echo tgl_id($j['tgl_rencana']); ?></td>
  <td><?php echo badge(status_tampil($j)); ?></td>
  <td><?php echo e($j['keperluan']); ?></td>
@@ -87,7 +96,7 @@ $bisaPinjam = $user['role'] === 'oki' && $b['org'] !== $user['org'] && $b['statu
  </div>
  <p>
  <?php if ($bisaPinjam): ?><a class="btn" href="../oki/peminjaman/ajukan.php?id=<?php echo (int)$b['id']; ?>">Ajukan Pinjam</a> <?php endif; ?>
- <a href="<?php echo $user['role'] === 'oki' && $b['org'] === $user['org'] ? '../oki/barang/saya.php' : 'list.php'; ?>">&larr; Kembali</a>
+ <a href="<?php echo $milikSendiri ? '../oki/barang/saya.php' : 'list.php'; ?>">&larr; Kembali</a>
  </p>
  </section>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

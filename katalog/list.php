@@ -16,9 +16,11 @@ $jenis = get_str('jenis');
 if (!in_array($jenis, $JENIS_OKI, true)) $jenis = '';
 $f = ['q' => get_str('q'), 'kategori' => (int)get_str('kategori'), 'jenis' => $jenis,
       'dari' => $dari, 'sampai' => $sampai, 'ada' => get_str('ada') === '1'];
+// Katalog hanya menampilkan barang OKI lain; barang milik sendiri ada di menu Barang Saya.
+if ($oki) $f['kecuali_org'] = (int)$user['org'];
 $katalog = cari_barang($f, $admin);
 $rentang = $dari === $sampai ? tgl_id($dari) : tgl_id($dari) . ' – ' . tgl_id($sampai);
-$colspanKosong = $admin ? 10 : 9;
+$colspanKosong = $admin ? 9 : 8;
 ?>
 <section>
  <div class="judul-bar">
@@ -63,25 +65,23 @@ $colspanKosong = $admin ? 10 : 9;
   <div class="filter-cek"><label><input type="checkbox" name="ada" value="1" <?php echo $f['ada'] ? 'checked' : ''; ?>> Hanya yang tersedia</label></div>
  </form>
 
- <p class="catatan">Menampilkan <?php echo count($katalog); ?> unit barang. Ketersediaan dihitung untuk <?php echo e($rentang); ?>.<?php if (!$user): ?> <a href="../login.php">Login</a> untuk mengajukan peminjaman.<?php endif; ?></p>
+ <p class="catatan">Menampilkan <?php echo count($katalog); ?> unit barang. Ketersediaan dihitung untuk <?php echo e($rentang); ?>.<?php if ($oki): ?> Barang milik OKI Anda tidak ditampilkan di sini, lihat di menu <a href="<?php echo $base; ?>oki/barang/saya.php">Barang Saya</a>.<?php endif; ?><?php if (!$user): ?> <a href="../login.php">Login</a> untuk mengajukan peminjaman.<?php endif; ?></p>
 
  <div class="table-responsive">
  <table class="tabel-katalog">
   <colgroup>
-   <col style="width:<?php echo $admin ? 7 : 7; ?>%">
-   <col style="width:<?php echo $admin ? 9 : 10; ?>%">
-   <col style="width:<?php echo $admin ? 17 : 20; ?>%">
-   <col style="width:<?php echo $admin ? 11 : 12; ?>%">
-   <col style="width:<?php echo $admin ? 11 : 12; ?>%">
-   <col style="width:<?php echo $admin ? 9 : 10; ?>%">
+   <col style="width:<?php echo $admin ? 10 : 11; ?>%">
+   <col style="width:<?php echo $admin ? 24 : 28; ?>%">
+   <col style="width:<?php echo $admin ? 12 : 13; ?>%">
+   <col style="width:<?php echo $admin ? 13 : 14; ?>%">
+   <col style="width:<?php echo $admin ? 10 : 12; ?>%">
    <col style="width:<?php echo $admin ? 6 : 7; ?>%">
-   <col style="width:<?php echo $admin ? 9 : 10; ?>%">
-   <?php if ($admin): ?><col style="width:8%"><?php endif; ?>
-   <col style="width:<?php echo $admin ? 13 : 12; ?>%">
+   <col style="width:9%">
+   <?php if ($admin): ?><col style="width:9%"><?php endif; ?>
+   <col style="width:<?php echo $admin ? 7 : 6; ?>%">
   </colgroup>
   <thead>
    <tr>
-    <th>Foto</th>
     <th>Kode</th>
     <th>Nama Barang</th>
     <th>Kategori</th>
@@ -90,7 +90,7 @@ $colspanKosong = $admin ? 10 : 9;
     <th class="tengah">Maks. hari</th>
     <th>Kondisi</th>
     <?php if ($admin): ?><th>Status</th><?php endif; ?>
-    <th>Aksi</th>
+    <th class="tengah">Aksi</th>
    </tr>
   </thead>
   <tbody>
@@ -104,32 +104,13 @@ $colspanKosong = $admin ? 10 : 9;
     $lbl = $aktif ? 'Nonaktifkan' : 'Aktifkan';
     // Unit bebas -> tersedia; status tersedia tetapi bentrok jadwal -> terjadwal; selain itu ikut status unit.
     $ket = $bisa ? 'tersedia' : ($b['status'] === 'tersedia' ? 'terjadwal' : $b['status']);
-    // foto_url sudah berupa URL penuh atau path relatif yang disesuaikan oleh data.php
-    $srcFoto = $b['foto_url'] ?? '';
    ?>
    <tr>
-    <td>
-     <?php if ($srcFoto !== ''): ?>
-      <img
-       src="<?php echo e($srcFoto); ?>"
-       alt="<?php echo e($b['nama']); ?>"
-       style="width:52px;height:52px;object-fit:cover;border-radius:8px;display:block;"
-       onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-      >
-      <div style="width:52px;height:52px;border-radius:8px;background:#f1f5f9;color:#64748b;display:none;align-items:center;justify-content:center;font-size:11px;">
-       No Foto
-      </div>
-     <?php else: ?>
-      <div style="width:52px;height:52px;border-radius:8px;background:#f1f5f9;color:#64748b;display:flex;align-items:center;justify-content:center;font-size:11px;">
-       No Foto
-      </div>
-     <?php endif; ?>
-    </td>
     <td><code><?php echo e($b['kode']); ?></code></td>
     <td>
      <?php echo e($b['nama']); ?>
      <?php if (!empty($b['deskripsi'])): ?><small class="catatan"><?php echo e($b['deskripsi']); ?></small><?php endif; ?>
-     <?php if (!empty($b['lokasi'])): ?><small class="catatan">Lokasi: <?php echo e($b['lokasi']); ?></small><?php endif; ?>
+     <!-- <?php if (!empty($b['lokasi'])): ?><small class="catatan">Lokasi: <?php echo e($b['lokasi']); ?></small><?php endif; ?> -->
     </td>
     <td><?php echo e($b['kategori']); ?></td>
     <td><?php echo e($b['org_nama']); ?></td>
@@ -137,23 +118,27 @@ $colspanKosong = $admin ? 10 : 9;
     <td class="tengah"><?php echo !empty($b['maks']) ? (int)$b['maks'] : '–'; ?></td>
     <td><?php echo e(ucfirst(str_replace('_', ' ', $b['kondisi']))); ?></td>
     <?php if ($admin): ?><td><?php echo badge($b['status']); ?></td><?php endif; ?>
-    <td class="kolom-aksi">
-     <div class="aksi-grup">
-      <a href="detail.php?id=<?php echo (int)$b['id']; ?>" class="btn-icon btn-detail" title="Lihat Detail" aria-label="Lihat Detail"><i class="bi-info-circle"></i></a>
-      <a href="kalender.php?id=<?php echo (int)$b['id']; ?>" class="btn-icon btn-kalender" title="Kalender" aria-label="Kalender"><i class="bi bi-calendar-event"></i></a>
+    <td class="kolom-aksi tengah">
+     <div class="menu-titik">
+      <button type="button" class="btn-titik" title="Aksi" aria-label="Aksi untuk <?php echo e($b['nama']); ?>" aria-haspopup="true" aria-expanded="false"><i class="bi bi-three-dots-vertical"></i></button>
 
-      <?php if ($oki && $user['org'] !== $b['org'] && $bisa): ?>
-       <a class="btn-icon btn-ajukan" href="../oki/peminjaman/ajukan.php?id=<?php echo (int)$b['id']; ?>&amp;dari=<?php echo e($dari); ?>&amp;sampai=<?php echo e($sampai); ?>" title="Ajukan Pinjam" aria-label="Ajukan Pinjam"><i class="bi bi-box-arrow-in-right"></i></a>
-      <?php elseif (!$user && $bisa): ?>
-       <a class="btn-icon btn-ajukan" href="../login.php" title="Login untuk Meminjam" aria-label="Login untuk Meminjam"><i class="bi bi-box-arrow-in-right"></i></a>
-      <?php elseif ($admin): ?>
-       <form method="post" action="<?php echo $base; ?>admin/barang/proses_aksi.php" class="inline" data-konfirmasi="<?php echo $lbl; ?> barang ini?"><?php echo csrf_field(); ?>
-        <input type="hidden" name="aksi" value="toggle"><input type="hidden" name="id" value="<?php echo (int)$b['id']; ?>">
-        <button type="submit" class="btn-icon <?php echo $aktif ? 'btn-nonaktif-barang' : 'btn-verif'; ?>" title="<?php echo $lbl; ?>" aria-label="<?php echo $lbl; ?>">
-         <i class="bi <?php echo $aktif ? 'bi-slash-circle' : 'bi-check-circle'; ?>"></i>
-        </button>
-       </form>
-      <?php endif; ?>
+      <div class="menu-titik-list" role="menu" hidden>
+       <a role="menuitem" href="detail.php?id=<?php echo (int)$b['id']; ?>"><i class="bi bi-info-circle"></i> Detail</a>
+       <a role="menuitem" href="kalender.php?id=<?php echo (int)$b['id']; ?>"><i class="bi bi-calendar-event"></i> Kalender</a>
+
+       <?php if ($oki && $user['org'] !== $b['org'] && $bisa): ?>
+        <a role="menuitem" href="../oki/peminjaman/ajukan.php?id=<?php echo (int)$b['id']; ?>&amp;dari=<?php echo e($dari); ?>&amp;sampai=<?php echo e($sampai); ?>"><i class="bi bi-box-arrow-in-right"></i> Ajukan pinjam</a>
+       <?php elseif (!$user && $bisa): ?>
+        <a role="menuitem" href="../login.php"><i class="bi bi-box-arrow-in-right"></i> Login untuk meminjam</a>
+       <?php elseif ($admin): ?>
+        <form method="post" action="<?php echo $base; ?>admin/barang/proses_aksi.php" class="inline" data-konfirmasi="<?php echo $lbl; ?> barang ini?"><?php echo csrf_field(); ?>
+         <input type="hidden" name="aksi" value="toggle"><input type="hidden" name="id" value="<?php echo (int)$b['id']; ?>">
+         <button type="submit" role="menuitem">
+          <i class="bi <?php echo $aktif ? 'bi-slash-circle' : 'bi-check-circle'; ?>"></i> <?php echo $lbl; ?>
+         </button>
+        </form>
+       <?php endif; ?>
+      </div>
      </div>
     </td>
    </tr>
@@ -162,4 +147,72 @@ $colspanKosong = $admin ? 10 : 9;
  </table>
  </div>
 </section>
+<style>
+/* Menu aksi titik tiga (dropdown posisi fixed agar tidak terpotong oleh .table-responsive) */
+.menu-titik { display: inline-block; }
+.menu-titik .btn-titik {
+    cursor: pointer; background: transparent; border: 0; box-shadow: none;
+    color: #475569; padding: 6px 8px; border-radius: 6px; font-size: 18px; line-height: 1;
+}
+.menu-titik .btn-titik:hover,
+.menu-titik .btn-titik[aria-expanded="true"] { background: #f1f5f9; color: #1e293b; }
+.menu-titik-list {
+ position: fixed; z-index: 1000; min-width: 190px; padding: 4px;
+ background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+ box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+.menu-titik-list[hidden] { display: none; }
+.menu-titik-list form { margin: 0; }
+.menu-titik-list a,
+.menu-titik-list button {
+ display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box;
+ padding: 8px 12px; background: none; border: 0; border-radius: 6px;
+ color: #1e293b; font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.menu-titik-list a:hover,
+.menu-titik-list button:hover { background: #f1f5f9; }
+</style>
+<script>
+(function () {
+ var terbuka = null;
+
+ function tutup() {
+  if (!terbuka) return;
+  terbuka.list.hidden = true;
+  terbuka.btn.setAttribute('aria-expanded', 'false');
+  terbuka = null;
+ }
+
+ document.addEventListener('click', function (e) {
+  var btn = e.target.closest('.btn-titik');
+
+  if (btn) {
+   var list = btn.closest('.menu-titik').querySelector('.menu-titik-list');
+   var sama = terbuka && terbuka.list === list;
+   tutup();
+   if (sama) return;
+
+   list.hidden = false;
+   btn.setAttribute('aria-expanded', 'true');
+
+   var r = btn.getBoundingClientRect();
+   var tinggi = list.offsetHeight, lebar = list.offsetWidth;
+   var atas = r.bottom + 4;
+   if (atas + tinggi > window.innerHeight - 8) atas = Math.max(8, r.top - tinggi - 4);
+   var kiri = Math.max(8, Math.min(r.right - lebar, window.innerWidth - lebar - 8));
+   list.style.top = atas + 'px';
+   list.style.left = kiri + 'px';
+
+   terbuka = { btn: btn, list: list };
+   return;
+  }
+
+  if (!e.target.closest('.menu-titik-list')) tutup();
+ });
+
+ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutup(); });
+ window.addEventListener('scroll', tutup, true);
+ window.addEventListener('resize', tutup);
+})();
+</script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

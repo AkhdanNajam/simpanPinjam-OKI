@@ -125,8 +125,8 @@ $label = ['Pengajuan', 'Persetujuan', 'Serah Terima', 'Pengembalian'];
                 <div class="pjd-card">
                     <h3>Proses Pengajuan</h3>
                     <p class="pjd-muted">
-                        Putuskan setiap barang: disetujui atau ditolak. Penolakan wajib disertai alasan.
-                        Pengajuan dianggap disetujui bila minimal satu barang disetujui.
+                        Putuskan tiap barang. Penolakan wajib disertai alasan.
+                        Pengajuan disetujui bila minimal satu barang disetujui.
                     </p>
 
                     <form method="post" action="proses_aksi.php" id="form-putuskan">
@@ -134,50 +134,70 @@ $label = ['Pengajuan', 'Persetujuan', 'Serah Terima', 'Pengembalian'];
                         <input type="hidden" name="id" value="<?php echo (int)$p['id']; ?>">
                         <input type="hidden" name="aksi" value="putuskan">
 
-                        <?php foreach ($barang as $i): ?>
-                            <?php $d = (int)$i['id_detail']; ?>
-                            <div class="pjd-item">
-                                <div class="pjd-item-head">
-                                    <strong><?php echo e($i['nama']); ?></strong>
-                                    <code><?php echo e($i['kode']); ?></code>
-                                    <span class="pjd-muted">Kondisi saat ini: <?php echo e(lbl_kondisi($i['kondisi_barang'])); ?></span>
-                                </div>
+                        <div class="pjd-putus-daftar">
+                            <?php foreach ($barang as $i): ?>
+                                <?php $d = (int)$i['id_detail']; ?>
+                                <div class="pjd-putus">
+                                    <div class="pjd-putus-baris">
+                                        <div class="pjd-putus-info">
+                                            <strong><?php echo e($i['nama']); ?></strong>
+                                            <code><?php echo e($i['kode']); ?></code>
+                                            <div class="pjd-muted">Kondisi saat ini: <?php echo e(lbl_kondisi($i['kondisi_barang'])); ?></div>
+                                        </div>
 
-                                <div class="pjd-isian">
-                                    <label>
-                                        <input type="radio" name="keputusan[<?php echo $d; ?>][status]" value="disetujui" checked>
-                                        Setujui
-                                    </label>
-                                    <label>
-                                        <input type="radio" name="keputusan[<?php echo $d; ?>][status]" value="ditolak">
-                                        Tolak
-                                    </label>
-                                    <label class="alasan-wrap" style="display:none">
-                                        Alasan penolakan
-                                        <input type="text" name="keputusan[<?php echo $d; ?>][alasan]" maxlength="300">
+                                        <div class="pjd-seg" role="radiogroup" aria-label="Keputusan untuk <?php echo e($i['nama']); ?> <?php echo e($i['kode']); ?>">
+                                            <label class="seg-setuju">
+                                                <input type="radio" name="keputusan[<?php echo $d; ?>][status]" value="disetujui" checked>
+                                                <span>Setujui</span>
+                                            </label>
+                                            <label class="seg-tolak">
+                                                <input type="radio" name="keputusan[<?php echo $d; ?>][status]" value="ditolak">
+                                                <span>Tolak</span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <label class="pjd-alasan" hidden>
+                                        <span class="sr-only">Alasan penolakan <?php echo e($i['nama']); ?> <?php echo e($i['kode']); ?></span>
+                                        <input type="text" name="keputusan[<?php echo $d; ?>][alasan]" maxlength="300" placeholder="Alasan penolakan">
                                     </label>
                                 </div>
-                            </div>
-                        <?php endforeach; ?>
+                            <?php endforeach; ?>
+                        </div>
 
-                        <div class="pjd-kanan">
-                            <button type="submit" class="pjd-setuju">Simpan Keputusan</button>
+                        <div class="pjd-putus-foot">
+                            <span class="pjd-muted" id="ringkas-putus" aria-live="polite">
+                                <?php echo count($barang); ?> disetujui, 0 ditolak
+                            </span>
+                            <button type="submit" class="pjd-simpan">Simpan keputusan</button>
                         </div>
                     </form>
                 </div>
 
                 <script>
-                document.querySelectorAll('#form-putuskan .pjd-item').forEach(function (box) {
-                    var wrap = box.querySelector('.alasan-wrap');
-                    var inp = wrap.querySelector('input');
-                    box.addEventListener('change', function (e) {
-                        if (e.target.type !== 'radio') return;
-                        var tolak = e.target.value === 'ditolak';
-                        wrap.style.display = tolak ? '' : 'none';
-                        inp.required = tolak;
-                        if (!tolak) inp.value = '';
+                (function () {
+                    var form = document.getElementById('form-putuskan');
+                    var ringkas = document.getElementById('ringkas-putus');
+
+                    function hitung() {
+                        var setuju = form.querySelectorAll('input[type=radio][value=disetujui]:checked').length;
+                        var tolak = form.querySelectorAll('input[type=radio][value=ditolak]:checked').length;
+                        ringkas.textContent = setuju + ' disetujui, ' + tolak + ' ditolak';
+                    }
+
+                    form.querySelectorAll('.pjd-putus').forEach(function (box) {
+                        var wrap = box.querySelector('.pjd-alasan');
+                        var inp = wrap.querySelector('input');
+                        box.addEventListener('change', function (e) {
+                            if (e.target.type !== 'radio') return;
+                            var tolak = e.target.value === 'ditolak';
+                            wrap.hidden = !tolak;
+                            inp.required = tolak;
+                            if (tolak) inp.focus(); else inp.value = '';
+                            hitung();
+                        });
                     });
-                });
+                })();
                 </script>
 
             <?php elseif ($bisa_proses && $p['status'] === 'disetujui'): ?>

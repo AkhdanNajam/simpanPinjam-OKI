@@ -110,8 +110,15 @@ const SQL_USER = "SELECT u.id_user AS id,
 
 function user_now() {
     if (!isset($_SESSION['uid'])) return null;
-    return ints(q_row(SQL_USER . " FROM users u LEFT JOIN organisasi o ON o.id_organisasi = u.id_organisasi
+    $u = ints(q_row(SQL_USER . " FROM users u LEFT JOIN organisasi o ON o.id_organisasi = u.id_organisasi
         WHERE u.id_user = :id", ['id' => $_SESSION['uid']]), 'org');
+    // Sesi harus cocok dengan akunnya (email disimpan saat login). Mencegah sesi lama "nyasar" ke user lain
+    // yang kebetulan punya id sama setelah database diganti atau di-reset.
+    if (!$u || strtolower((string)$u['email']) !== strtolower((string)($_SESSION['uemail'] ?? ''))) {
+        unset($_SESSION['uid'], $_SESSION['uemail']);
+        return null;
+    }
+    return $u;
 }
 function cari_user_email(string $email): ?array {
     return ints(q_row(SQL_USER . ", u.password AS hash FROM users u LEFT JOIN organisasi o ON o.id_organisasi = u.id_organisasi
@@ -450,7 +457,7 @@ function ubah_barang(int $id, int $kategori, string $kode, string $nama, string 
 }
 
 /* ---------- pencarian & kalender ---------- */
-// $f: q, kategori, jenis, dari, sampai, ada. tersedia = 1 bila unit bebas di SELURUH rentang dari..sampai.
+// $f: q, kategori, jenis, dari, sampai, ada, kecuali_org. tersedia = 1 bila unit bebas di SELURUH rentang dari..sampai.
 function cari_barang(array $f = [], bool $hanya_aktif = false): array {
     $dari = !empty($f['dari']) ? $f['dari'] : hari_ini();
     $sampai = !empty($f['sampai']) ? $f['sampai'] : $dari;
@@ -464,6 +471,8 @@ function cari_barang(array $f = [], bool $hanya_aktif = false): array {
     }
     if (!empty($f['kategori'])) { $w[] = "b.id_kategori = :kat"; $p['kat'] = (int)$f['kategori']; }
     if (!empty($f['jenis']))    { $w[] = "o.jenis_oki = :jenis"; $p['jenis'] = $f['jenis']; }
+    // Sembunyikan barang milik organisasi tertentu (mis. katalog OKI tidak menampilkan barang sendiri)
+    if (!empty($f['kecuali_org'])) { $w[] = "b.id_organisasi <> :ko"; $p['ko'] = (int)$f['kecuali_org']; }
 
     $sql = "
         SELECT b.id_barang AS id, b.id_organisasi AS org,

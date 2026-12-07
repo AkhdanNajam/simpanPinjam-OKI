@@ -877,3 +877,34 @@ a.btn-icon { text-decoration: none; }
 .pjd-data dd { margin: 0; overflow-wrap: anywhere; }
 .pjd-data .lebar { grid-column: 1 / -1; }
 .pjd-data .garis { border-top: 1px solid var(--garis); padding-top: 12px; }
+
+/* ===== Proses pengajuan: pilih Setujui / Tolak per barang ===== */
+.pjd-putus-daftar { margin-top: 12px; border-top: 1px solid var(--garis); }
+.pjd-putus { padding: 14px 0; border-bottom: 1px solid var(--garis); }
+.pjd-putus-baris { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.pjd-putus-info { min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; }
+.pjd-putus-info code { margin-left: 4px; }
+
+/* tombol geser (radio disembunyikan, label yang tampil) */
+.pjd .pjd-seg { display: inline-flex; border: 1px solid #b9c1ce; border-radius: 8px; overflow: hidden; background: #fff; flex: 0 0 auto; }
+.pjd .pjd-seg label { position: relative; display: block; margin: 0; font-size: .9rem; font-weight: 500; }
+.pjd .pjd-seg label + label { border-left: 1px solid #b9c1ce; }
+.pjd .pjd-seg input[type=radio] { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; padding: 0; }
+.pjd .pjd-seg span { display: flex; align-items: center; justify-content: center; min-width: 84px; height: 44px; padding: 0 16px; color: var(--tinta-2); cursor: pointer; }
+.pjd .pjd-seg label:hover span { background: #f3f5f8; }
+.pjd .pjd-seg .seg-setuju input:checked + span { background: #dcf2e2; color: #17572a; font-weight: 700; }
+.pjd .pjd-seg .seg-tolak input:checked + span { background: #fde3e1; color: #8f1f1b; font-weight: 700; }
+.pjd .pjd-seg input:focus-visible + span { outline: 3px solid var(--fokus); outline-offset: -3px; }
+
+.pjd .pjd-alasan { display: block; margin: 10px 0 0; }
+.pjd .pjd-alasan[hidden] { display: none; }
+
+.pjd-putus-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.pjd button.pjd-simpan { background: var(--tinta); }
+.pjd button.pjd-simpan:hover { background: #000; }
+@media (max-width: 480px) {
+  .pjd .pjd-seg { width: 100%; }
+  .pjd .pjd-seg label { flex: 1; }
+  .pjd-putus-foot { flex-direction: column; align-items: stretch; }
+}
+.pjd .pjd-alasan input { font-size: .95rem; font-weight: 400; }

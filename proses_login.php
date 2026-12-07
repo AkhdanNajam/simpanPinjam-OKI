@@ -20,6 +20,7 @@ if (!$ketemu['aktif']) {
 }
 session_regenerate_id(true);
 $_SESSION['uid'] = $ketemu['id'];
+$_SESSION['uemail'] = $ketemu['email'];
 // "Remember me": perpanjang cookie sesi 30 hari (tanpa centang = hilang saat browser ditutup).
 if (!empty($_POST['remember'])) {
     setcookie(session_name(), session_id(), [
