@@ -1,0 +1,33 @@
+
+========== QUERY GAGAL ==========
+SQLSTATE: 25P02
+Pesan: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+Query:
+INSERT INTO log_status (id_peminjaman, id_user, status_sebelumnya, status_baru, keterangan)
+       VALUES (:p, :u, NULLIF(CAST(:l AS varchar), ''), :b, NULLIF(CAST(:k AS text), ''))
+File: C:\laragon\www\simpanPinjam-OKI\includes\data.php
+================================
+
+========== QUERY GAGAL ==========
+Waktu: 2026-12-11 00:44:52
+SQLSTATE: 25P02
+Pesan: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+Query:
+INSERT INTO log_status (id_peminjaman, id_user, status_sebelumnya, status_baru, keterangan)
+           VALUES (:p, :u, NULLIF(CAST(:l AS varchar), ''), :b, NULLIF(CAST(:k AS text), ''))
+Parameter: {"p":{"type":"integer","value":6},"u":{"type":"integer","value":2},"l":{"type":"string","value":"menunggu"},"b":{"type":"string","value":"dibatalkan"},"k":{"type":"string","value":"Dibatalkan peminjam"}}
+Lokasi pemanggilan:
+[{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":968,"function":"q"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\oki\\peminjaman\\proses_aksi.php","line":167,"function":"ubah_status"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":67,"function":"{closure}"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\oki\\peminjaman\\proses_aksi.php","line":132,"function":"transaksi"}]
+================================
+
+========== QUERY GAGAL ==========
+Waktu: 2026-12-11 00:45:31
+SQLSTATE: 25P02
+Pesan: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+Query:
+INSERT INTO log_status (id_peminjaman, id_user, status_sebelumnya, status_baru, keterangan)
+           VALUES (:p, :u, NULLIF(CAST(:l AS varchar), ''), :b, NULLIF(CAST(:k AS text), ''))
+Parameter: {"p":{"type":"integer","value":6},"u":{"type":"integer","value":2},"l":{"type":"string","value":"menunggu"},"b":{"type":"string","value":"dibatalkan"},"k":{"type":"string","value":"Dibatalkan peminjam"}}
+Lokasi pemanggilan:
+[{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":968,"function":"q"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\oki\\peminjaman\\proses_aksi.php","line":167,"function":"ubah_status"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":67,"function":"{closure}"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\oki\\peminjaman\\proses_aksi.php","line":132,"function":"transaksi"}]
+================================

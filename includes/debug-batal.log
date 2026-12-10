@@ -1,0 +1,21 @@
+2026-12-11 00:39:44 | MULAI: ID=6, UID=2, menunggu => dibatalkan
+2026-12-11 00:39:44 | TAHAP 1: UPDATE peminjaman berhasil
+2026-12-11 00:39:44 | TAHAP 3: Sebelum INSERT log_status
+2026-12-11 00:39:45 | ERROR: PDOException
+2026-12-11 00:39:45 | PESAN: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+2026-12-11 00:39:45 | SQLSTATE: 25P02
+2026-12-11 00:39:45 | ERROR INFO: ["25P02",7,"ERROR:  current transaction is aborted, commands ignored until end of transaction block"]
+2026-12-11 00:44:51 | MULAI: ID=6, UID=2, menunggu => dibatalkan
+2026-12-11 00:44:52 | TAHAP 1: UPDATE peminjaman berhasil
+2026-12-11 00:44:52 | TAHAP 3: Sebelum INSERT log_status
+2026-12-11 00:44:52 | ERROR: PDOException
+2026-12-11 00:44:52 | PESAN: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+2026-12-11 00:44:52 | SQLSTATE: 25P02
+2026-12-11 00:44:52 | ERROR INFO: ["25P02",7,"ERROR:  current transaction is aborted, commands ignored until end of transaction block"]
+2026-12-11 00:45:31 | MULAI: ID=6, UID=2, menunggu => dibatalkan
+2026-12-11 00:45:31 | TAHAP 1: UPDATE peminjaman berhasil
+2026-12-11 00:45:31 | TAHAP 3: Sebelum INSERT log_status
+2026-12-11 00:45:31 | ERROR: PDOException
+2026-12-11 00:45:31 | PESAN: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+2026-12-11 00:45:31 | SQLSTATE: 25P02
+2026-12-11 00:45:31 | ERROR INFO: ["25P02",7,"ERROR:  current transaction is aborted, commands ignored until end of transaction block"]

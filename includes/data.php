@@ -17,11 +17,44 @@ const SQL_HARI_INI = "((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Jakarta')::date)";
 function hari_ini(): string {
     return (new DateTime('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
 }
+
 function q(string $sql, array $params = []): PDOStatement {
-    $st = db()->prepare($sql);
-    $st->execute($params);
-    return $st;
+    try {
+        $st = db()->prepare($sql);
+        $st->execute($params);
+        return $st;
+
+    } catch (PDOException $e) {
+        $parameterInfo = [];
+
+        foreach ($params as $name => $value) {
+            $parameterInfo[$name] = [
+                'type' => gettype($value),
+                'value' => is_scalar($value) ? $value : null
+            ];
+        }
+
+        $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 5);
+
+        $log = "\n========== QUERY GAGAL ==========\n";
+        $log .= "Waktu: " . date('Y-m-d H:i:s') . "\n";
+        $log .= "SQLSTATE: " . $e->getCode() . "\n";
+        $log .= "Pesan: " . $e->getMessage() . "\n";
+        $log .= "Query:\n" . $sql . "\n";
+        $log .= "Parameter: " . json_encode($parameterInfo) . "\n";
+        $log .= "Lokasi pemanggilan:\n" . json_encode($trace) . "\n";
+        $log .= "================================\n";
+
+        file_put_contents(
+            __DIR__ . '/transaksi-error.log',
+            $log,
+            FILE_APPEND
+        );
+
+        throw $e;
+    }
 }
+
 function q_all(string $sql, array $params = []): array { return q($sql, $params)->fetchAll(); }
 function q_row(string $sql, array $params = []): ?array { $r = q($sql, $params)->fetch(); return $r === false ? null : $r; }
 function q_val(string $sql, array $params = []) { $v = q($sql, $params)->fetchColumn(); return $v === false ? null : $v; }
@@ -883,36 +916,90 @@ function tandai_notif_dibaca($user_id) {
 // Ubah status secara atomik (hanya jika status saat ini = $dari). Panggil di dalam transaksi().
 // - 'ditolak'  : semua barang yang masih 'menunggu' ikut ditolak (alasan = $alasan, atau $ket).
 // - 'dipinjam' : semua barang yang disetujui berstatus 'dipinjam'.
+
 function ubah_status(int $pid, int $uid, string $dari, string $baru, string $ket = '', ?string $alasan = null): bool {
-    $p = q_row("UPDATE peminjaman SET status = :baru
-        WHERE id_peminjaman = :id AND status = :dari
-        RETURNING id_user_peminjam AS peminjam_user, id_organisasi_pemilik AS pemilik",
-        ['baru' => $baru, 'id' => $pid, 'dari' => $dari]);
-    if (!$p) return false;
+    $debugFile = __DIR__ . '/debug-batal.log';
 
-    if ($baru === 'ditolak') {
-        $teks = trim((string)$alasan) !== '' ? trim((string)$alasan)
-              : (trim($ket) !== '' ? trim($ket) : 'Pengajuan ditolak oleh pemilik barang.');
-        q("UPDATE detail_peminjaman SET status_persetujuan = 'ditolak', alasan_penolakan = :a
-           WHERE id_peminjaman = :p AND status_persetujuan = 'menunggu'", ['a' => $teks, 'p' => $pid]);
+    $tulisLog = function (string $pesan) use ($debugFile) {
+        file_put_contents(
+            $debugFile,
+            date('Y-m-d H:i:s') . ' | ' . $pesan . PHP_EOL,
+            FILE_APPEND
+        );
+    };
+
+    $tulisLog("MULAI: ID=$pid, UID=$uid, $dari => $baru");
+
+    try {
+        $p = q_row("UPDATE peminjaman SET status = :baru
+            WHERE id_peminjaman = :id AND status = :dari
+            RETURNING id_user_peminjam AS peminjam_user, id_organisasi_pemilik AS pemilik",
+            ['baru' => $baru, 'id' => $pid, 'dari' => $dari]);
+
+        $tulisLog("TAHAP 1: UPDATE peminjaman berhasil");
+
+        if (!$p) {
+            $tulisLog("BERHENTI: Data peminjaman tidak ditemukan atau status tidak sesuai");
+            return false;
+        }
+
+        if ($baru === 'ditolak') {
+            $teks = trim((string)$alasan) !== '' ? trim((string)$alasan)
+                  : (trim($ket) !== '' ? trim($ket) : 'Pengajuan ditolak oleh pemilik barang.');
+
+            q("UPDATE detail_peminjaman SET status_persetujuan = 'ditolak', alasan_penolakan = :a
+               WHERE id_peminjaman = :p AND status_persetujuan = 'menunggu'",
+                ['a' => $teks, 'p' => $pid]);
+
+            $tulisLog("TAHAP 2: UPDATE detail_peminjaman berhasil");
+        }
+
+        if ($baru === 'dipinjam') {
+            q("UPDATE barang SET status = 'dipinjam'
+               WHERE id_barang IN (SELECT id_barang FROM detail_peminjaman
+                                   WHERE id_peminjaman = :p AND status_persetujuan = 'disetujui')",
+                ['p' => $pid]);
+
+            $tulisLog("TAHAP 2: UPDATE barang berhasil");
+        }
+
+        $tulisLog("TAHAP 3: Sebelum INSERT log_status");
+
+        q("INSERT INTO log_status (id_peminjaman, id_user, status_sebelumnya, status_baru, keterangan)
+           VALUES (:p, :u, NULLIF(CAST(:l AS varchar), ''), :b, NULLIF(CAST(:k AS text), ''))",
+            ['p' => $pid, 'u' => $uid, 'l' => $dari, 'b' => $baru, 'k' => $ket]);
+
+        $tulisLog("TAHAP 4: INSERT log_status berhasil");
+
+        $n = nama_item($pid);
+        $tulisLog("TAHAP 5: nama_item berhasil");
+
+        if (in_array($baru, ['disetujui', 'ditolak', 'dipinjam', 'selesai'], true)) {
+            notif_user((int)$p['peminjam_user'], $pid, 'Status peminjaman', "Peminjaman $n (#$pid): $baru");
+            $tulisLog("TAHAP 6: notif_user berhasil");
+        }
+
+        if ($baru === 'dibatalkan') {
+            notif_org((int)$p['pemilik'], $pid, 'Pengajuan dibatalkan', "Pengajuan $n (#$pid) dibatalkan oleh peminjam");
+            $tulisLog("TAHAP 6: notif_org berhasil");
+        }
+
+        $tulisLog("SELESAI: ubah_status berhasil");
+        return true;
+
+    } catch (Throwable $e) {
+        $tulisLog("ERROR: " . get_class($e));
+        $tulisLog("PESAN: " . $e->getMessage());
+
+        if ($e instanceof PDOException) {
+            $tulisLog("SQLSTATE: " . $e->getCode());
+            $tulisLog("ERROR INFO: " . json_encode($e->errorInfo));
+        }
+
+        throw $e;
     }
-    if ($baru === 'dipinjam') {
-        q("UPDATE barang SET status = 'dipinjam'
-           WHERE id_barang IN (SELECT id_barang FROM detail_peminjaman
-                               WHERE id_peminjaman = :p AND status_persetujuan = 'disetujui')", ['p' => $pid]);
-    }
-
-    q("INSERT INTO log_status (id_peminjaman, id_user, status_sebelumnya, status_baru, keterangan)
-       VALUES (:p, :u, NULLIF(CAST(:l AS varchar), ''), :b, NULLIF(CAST(:k AS text), ''))",
-        ['p' => $pid, 'u' => $uid, 'l' => $dari, 'b' => $baru, 'k' => $ket]);
-
-    $n = nama_item($pid);
-    if (in_array($baru, ['disetujui', 'ditolak', 'dipinjam', 'selesai'], true))
-        notif_user((int)$p['peminjam_user'], $pid, 'Status peminjaman', "Peminjaman $n (#$pid): $baru");
-    if ($baru === 'dibatalkan')
-        notif_org((int)$p['pemilik'], $pid, 'Pengajuan dibatalkan', "Pengajuan $n (#$pid) dibatalkan oleh peminjam");
-    return true;
 }
+
 // Cek ulang bentrok jadwal saat persetujuan; baris barang dikunci. Panggil di dalam transaksi().
 // $id_detail = daftar id_detail yang akan disetujui (default: semua barang yang belum ditolak).
 function cek_stok_persetujuan(int $pid, ?array $id_detail = null): ?string {

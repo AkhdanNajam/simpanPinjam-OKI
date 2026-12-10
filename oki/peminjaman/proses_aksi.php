@@ -128,52 +128,57 @@ if ($aksi === 'kembali') {
 /* ---------- semua perubahan dijalankan dalam satu transaksi ---------- */
 $STATUS_BERUBAH = 'Status peminjaman sudah berubah, muat ulang halaman.';
 
-$err = transaksi(function () use (
-    $aksi,
-    $id,
-    $user,
-    $syarat,
-    $keputusan,
-    $kondisiMap,
-    $items,
-    $STATUS_BERUBAH
-) {
-    $dari = $syarat[$aksi];
+try {
+    $err = transaksi(function () use (
+        $aksi,
+        $id,
+        $user,
+        $syarat,
+        $keputusan,
+        $kondisiMap,
+        $items,
+        $STATUS_BERUBAH
+    ) {
+        $dari = $syarat[$aksi];
 
-    if ($aksi === 'putuskan') {
-        // Persetujuan per barang; status peminjaman menjadi 'disetujui' bila minimal satu barang
-        // disetujui, selain itu 'ditolak'. Bentrok jadwal dicek ulang di dalam fungsi ini.
-        return simpan_persetujuan($id, $user['id'], $keputusan);
+        if ($aksi === 'putuskan') {
+            // Persetujuan per barang; status peminjaman menjadi 'disetujui' bila minimal satu barang
+            // disetujui, selain itu 'ditolak'. Bentrok jadwal dicek ulang di dalam fungsi ini.
+            return simpan_persetujuan($id, $user['id'], $keputusan);
 
-    } elseif ($aksi === 'serah') {
-        // Kondisi keluar dicatat per unit, lalu semua barang yang disetujui berstatus 'dipinjam'
-        set_kondisi_keluar($id, $kondisiMap);
+        } elseif ($aksi === 'serah') {
+            // Kondisi keluar dicatat per unit, lalu semua barang yang disetujui berstatus 'dipinjam'
+            set_kondisi_keluar($id, $kondisiMap);
 
-        $ok = ubah_status(
-            $id,
-            $user['id'],
-            $dari,
-            'dipinjam',
-            'Serah terima barang'
-        );
+            $ok = ubah_status(
+                $id,
+                $user['id'],
+                $dari,
+                'dipinjam',
+                'Serah terima barang'
+            );
 
-    } elseif ($aksi === 'kembali') {
-        // Catat pengembalian per unit. Fungsi ini juga menentukan apakah semua barang sudah kembali
-        // (status otomatis menjadi 'selesai').
-        return catat_pengembalian($id, $user['id'], $items);
+        } elseif ($aksi === 'kembali') {
+            // Catat pengembalian per unit. Fungsi ini juga menentukan apakah semua barang sudah kembali
+            // (status otomatis menjadi 'selesai').
+            return catat_pengembalian($id, $user['id'], $items);
 
-    } else {
-        $ok = ubah_status(
-            $id,
-            $user['id'],
-            $dari,
-            'dibatalkan',
-            'Dibatalkan peminjam'
-        );
-    }
+        } else {
+            $ok = ubah_status(
+                $id,
+                $user['id'],
+                $dari,
+                'dibatalkan',
+                'Dibatalkan peminjam'
+            );
+        }
 
-    return $ok ? null : $STATUS_BERUBAH;
-});
+        return $ok ? null : $STATUS_BERUBAH;
+    });
+} catch (PDOException $e) {
+    error_log('Gagal memproses aksi peminjaman #' . $id . ' (' . $aksi . '): ' . $e->getMessage());
+    $gagal('Perubahan gagal disimpan karena terjadi kesalahan database. Silakan coba lagi.');
+}
 
 if ($err !== null) {
     $gagal($err);
