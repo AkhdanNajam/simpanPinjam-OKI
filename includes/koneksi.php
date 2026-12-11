@@ -1,8 +1,16 @@
 <?php
 // Koneksi PostgreSQL (Neon) via PDO.
 //
-// Konfigurasi: nilai bawaan di bawah dipakai untuk development; di Render bisa ditimpa lewat
-// DATABASE_URL atau DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS (environment variable).
+// Urutan konfigurasi (yang belakangan menimpa yang di depan):
+//   1. koneksi.local.php  -> hanya untuk development lokal, JANGAN di-commit (masukkan ke .gitignore)
+//   2. DATABASE_URL atau DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS (environment variable di hosting)
+//
+// Variabel opsional:
+//   APP_ENV=development  -> tampilkan detail error (default: disembunyikan)
+//   DB_ENDPOINT          -> endpoint ID Neon manual; isi "off" untuk menonaktifkan pengisian otomatis
+//   DB_PERSISTENT=0      -> matikan koneksi persisten (default: aktif)
+//   DB_SET_TZ=1          -> jalankan SET TIME ZONE 'Asia/Jakarta' (default: mati, hemat 1x bolak-balik)
+
 date_default_timezone_set('Asia/Jakarta');
 
 function db(): PDO {
@@ -12,12 +20,6 @@ function db(): PDO {
         return $pdo;
     }
 
-    $host = getenv('DB_HOST') ?: 'ep-late-sound-biewdjoa-pooler.c-5.ap-southeast-1.aws.neon.tech';
-    $port = getenv('DB_PORT') ?: '5432';
-    $nama = getenv('DB_NAME') ?: 'neondb';
-    $user = getenv('DB_USER') ?: 'neondb_owner';
-    $pass = getenv('DB_PASS') ?: 'npg_lBEy1kM3GtzV';
-    // ===== ISI DI SINI (database bersama) =====
     $cfg = [
         'host' => 'ep-late-sound-biewdjoa.c-5.ap-southeast-1.aws.neon.tech',
         'port' => '5432',
@@ -25,14 +27,20 @@ function db(): PDO {
         'user' => 'neondb_owner',
         'pass' => 'npg_lBEy1kM3GtzV',
         'endpoint' => '',
+        'dev'      => false,
     ];
-    // ==========================================
 
-    // Environment variable (mis. di Render) menimpa nilai di atas
+    // 1. File lokal (tidak di-commit)
+    $lokal = __DIR__ . '/koneksi.local.php';
+    if (is_file($lokal)) {
+        $cfg = array_merge($cfg, (array) require $lokal);
+    }
+
+    // 2. Environment variable menimpa nilai di atas
     if ($url = getenv('DATABASE_URL')) {
         $u = parse_url($url);
         $cfg['host'] = $u['host'] ?? $cfg['host'];
-        $cfg['port'] = (string)($u['port'] ?? $cfg['port']);
+        $cfg['port'] = (string) ($u['port'] ?? $cfg['port']);
         $cfg['nama'] = ltrim($u['path'] ?? '', '/') ?: $cfg['nama'];
         $cfg['user'] = isset($u['user']) ? urldecode($u['user']) : $cfg['user'];
         $cfg['pass'] = isset($u['pass']) ? urldecode($u['pass']) : $cfg['pass'];
@@ -45,14 +53,9 @@ function db(): PDO {
     }
     $cfg['endpoint'] = getenv('DB_ENDPOINT') ?: $cfg['endpoint'];
 
-    // Neon butuh endpoint ID (bagian awal host, tanpa "-pooler"). libpq lama (mis. PHP di Windows) tidak
-    // mengirimnya otomatis lewat SNI, jadi diisi otomatis dari host agar jalan di semua komputer.
-    if ($cfg['endpoint'] === '' && substr($cfg['host'], -9) === 'neon.tech') {
-        $cfg['endpoint'] = preg_replace('/-pooler$/', '', explode('.', $cfg['host'])[0]);
-    }
+    // Detail error hanya tampil kalau APP_ENV=development (atau 'dev' => true di koneksi.local.php)
+    $dev = getenv('APP_ENV') === 'development' || $cfg['dev'] === true;
 
-    // Di production pesan galat tidak boleh membocorkan detail; saat development ditampilkan apa adanya.
-    $dev = getenv('APP_ENV') !== 'production';
     $gagal = function (string $umum, string $detail = '') use ($dev) {
         error_log('Database: ' . $umum . ($detail !== '' ? ' | ' . $detail : ''));
         http_response_code(500);
@@ -60,31 +63,52 @@ function db(): PDO {
     };
 
     if (!$cfg['host'] || !$cfg['nama'] || !$cfg['user'] || !$cfg['pass']) {
-        $gagal('Konfigurasi database belum lengkap.', 'Isi host, nama, user, dan password di includes/koneksi.php (atau lewat environment variable).');
+        $gagal(
+            'Konfigurasi database belum lengkap.',
+            'Isi DATABASE_URL (atau DB_HOST, DB_NAME, DB_USER, DB_PASS) di environment variable, atau buat koneksi.local.php untuk lokal.'
+        );
     }
 
     if (!extension_loaded('pdo_pgsql')) {
-        $gagal('Driver PostgreSQL belum aktif.', 'Aktifkan extension=pdo_pgsql dan extension=pgsql di php.ini, lalu restart Apache.');
+        $gagal('Driver PostgreSQL belum aktif.', 'Aktifkan extension=pdo_pgsql dan extension=pgsql di php.ini, lalu restart server.');
+    }
+
+    // Neon butuh endpoint ID (bagian awal host, tanpa "-pooler") untuk libpq lama yang tidak mengirim SNI.
+    // Isi "off" di DB_ENDPOINT kalau muncul error soal startup parameter "options" (biasanya di host -pooler).
+    $endpoint = $cfg['endpoint'];
+    if ($endpoint === '' && substr($cfg['host'], -9) === 'neon.tech') {
+        $endpoint = preg_replace('/-pooler$/', '', explode('.', $cfg['host'])[0]);
+    }
+    if (strtolower($endpoint) === 'off') {
+        $endpoint = '';
     }
 
     // Neon mewajibkan SSL
     $dsn = "pgsql:host={$cfg['host']};port={$cfg['port']};dbname={$cfg['nama']};sslmode=require;connect_timeout=15";
-    if ($cfg['endpoint'] !== '') {
-        $dsn .= ";options='endpoint={$cfg['endpoint']}'";
+    if ($endpoint !== '') {
+        $dsn .= ";options='endpoint={$endpoint}'";
     }
 
+    $opsi = [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        // Pakai ulang koneksi antar request agar tidak handshake SSL berulang (lebih cepat kalau server jauh)
+        PDO::ATTR_PERSISTENT         => getenv('DB_PERSISTENT') !== '0',
+    ];
+
     try {
-        $pdo = new PDO($dsn, $cfg['user'], $cfg['pass'], [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        ]);
+        $pdo = new PDO($dsn, $cfg['user'], $cfg['pass'], $opsi);
     } catch (PDOException $e) {
         $gagal('Gagal terhubung ke database.', $e->getMessage());
     }
 
-    try {
-        $pdo->exec("SET TIME ZONE 'Asia/Jakarta'");
-    } catch (PDOException $e) {
+    // Opsional: hindari 1x bolak-balik ke server di setiap request jika tidak dibutuhkan
+    if (getenv('DB_SET_TZ') === '1') {
+        try {
+            $pdo->exec("SET TIME ZONE 'Asia/Jakarta'");
+        } catch (PDOException $e) {
+        }
     }
+
     return $pdo;
 }
