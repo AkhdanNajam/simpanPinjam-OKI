@@ -17,9 +17,9 @@ if (!$b || !in_array($b['status'], ['tersedia', 'dipinjam'], true) || $b['org'] 
 }
 
 /*
- * Pilihan barang = unit milik OKI pemilik yang sama dan MASIH TERSEDIA HARI INI.
- * Unit yang sedang dipinjam, sudah disetujui untuk hari ini, atau terlambat (belum dikembalikan)
- * otomatis tidak muncul. Pengecekan final per rentang tanggal tetap dilakukan saat pengajuan dikirim.
+- Pilihan barang = unit milik OKI pemilik yang sama dan MASIH TERSEDIA HARI INI.
+- Unit yang sedang dipinjam, sudah disetujui untuk hari ini, atau terlambat (belum dikembalikan)
+- otomatis tidak muncul. Pengecekan final per rentang tanggal tetap dilakukan saat pengajuan dikirim.
  */
 $hari_ini = hari_ini();
 $opsi_barang = barang_aktif_org((int)$b['org'], $hari_ini);
@@ -37,12 +37,17 @@ if (!$ada_b) {
 usort($opsi_barang, fn($x, $y) => ((int)$y['id'] === (int)$b['id']) <=> ((int)$x['id'] === (int)$b['id']));
 
 $data_js = array_map(function ($o) {
+    $foto = $o['foto_url'] ?? null;
+    if (!$foto && function_exists('url_foto_barang')) {
+        $foto = url_foto_barang($o['foto_raw'] ?? $o['url_foto'] ?? null);
+    }
     return [
         'id' => (int)$o['id'],
         'kode' => (string)$o['kode'],
         'nama' => (string)$o['nama'],
         'maks' => (int)($o['maks'] ?? 0),   // 0 = tanpa batas
         'kondisi' => str_replace('_', ' ', (string)($o['kondisi'] ?? '')),
+        'foto' => (string)($foto ?: '/simpanPinjam-OKI/assets/img/no-image.png'),
     ];
 }, $opsi_barang);
 
@@ -88,6 +93,27 @@ $tgl_kembali = $old['tgl_kembali'] ?? $pre['tgl_kembali'];
 .dlg-kal .dlg-foot > div { display: flex; gap: .5rem; }
 .dlg-kal .dlg-foot button { min-height: 44px; }
 .dlg-kal #kal-terapkan:disabled { background: #8a96ad; cursor: not-allowed; }
+
+/* Thumbnail foto barang di form ajukan & dialog pilih barang */
+.ajukan-item-flex { display: flex; align-items: center; gap: 12px; }
+.ajukan-thumb {
+  width: 125px;
+  height: 125px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  flex-shrink: 0;
+}
+.dlg-thumb {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  flex-shrink: 0;
+}
 </style>
 
 <section class="ajukan-page">
@@ -351,9 +377,10 @@ $tgl_kembali = $old['tgl_kembali'] ?? $pre['tgl_kembali'];
     var h = '';
     pilih.forEach(function (id) {
       var o = cari(id);
-      h += '<div class="item-card"><div class="item-card-head"><div>' +
-        '<strong>' + esc(o.nama) + '</strong> <code>' + esc(o.kode) + '</code>' +
-        '<span class="catatan">' + (o.kondisi ? esc(o.kondisi) + ' · ' : '') + (o.maks > 0 ? 'maks ' + o.maks + ' hari' : 'tanpa batas hari') + '</span></div>' +
+      h += '<div class="item-card"><div class="item-card-head"><div class="ajukan-item-flex">' +
+        '<img src="' + esc(o.foto || '') + '" alt="' + esc(o.nama) + '" class="ajukan-thumb">' +
+        '<div><strong>' + esc(o.nama) + '</strong> <code>' + esc(o.kode) + '</code>' +
+        '<div class="catatan">' + (o.kondisi ? esc(o.kondisi) + ' · ' : '') + (o.maks > 0 ? 'maks ' + o.maks + ' hari' : 'tanpa batas hari') + '</div></div></div>' +
         '<button type="button" class="btn-icon btn-hapus" data-hapus="' + id + '" aria-label="Hapus ' + esc(o.nama) + '"' + (pilih.length === 1 ? ' hidden' : '') + '><i class="bi bi-trash"></i></button></div>' +
         '<input type="hidden" name="barang[]" value="' + id + '"></div>';
     });
@@ -370,7 +397,8 @@ $tgl_kembali = $old['tgl_kembali'] ?? $pre['tgl_kembali'];
     OPSI.forEach(function (o) {
       if ((o.nama + ' ' + o.kode).toLowerCase().indexOf(q) < 0) return;
       var on = pilih.indexOf(o.id) >= 0;
-      h += '<div class="dlg-item"><div class="dlg-ikon"><i class="bi bi-box-seam"></i></div>' +
+      h += '<div class="dlg-item">' +
+        '<img src="' + esc(o.foto || '') + '" alt="' + esc(o.nama) + '" class="dlg-thumb">' +
         '<div class="dlg-info"><strong>' + esc(o.nama) + '</strong> <code>' + esc(o.kode) + '</code>' +
         '<span class="tag tag-hijau">Tersedia</span>' +
         (o.kondisi ? '<span class="tag">' + esc(o.kondisi) + '</span>' : '') +
