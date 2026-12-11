@@ -94,7 +94,6 @@ if ($errors) {
     redirect($balik);
 }
 
-// buat_peminjaman() mengecek ulang dengan kunci baris barang, lalu menyimpan semuanya dalam satu transaksi
 $galat = null;
 $pid = buat_peminjaman($user, $ids, $f, $t, $keperluan, $catatan, $pj_nama, $pj_telp, $galat);
 if ($pid === null) {
@@ -102,5 +101,7 @@ if ($pid === null) {
     $_SESSION['old'] = $old;
     redirect($balik);
 }
+
+unset($_SESSION['old']);
 set_flash('success', 'Pengajuan terkirim, menunggu persetujuan pemilik.');
 redirect('oki/peminjaman/list.php');
