@@ -77,10 +77,10 @@ $label = ['Pengajuan', 'Persetujuan', 'Serah Terima', 'Pengembalian'];
 
 <style>
 .pjd-thumb {
-    width: 48px;
-    height: 48px;
+    width: 125px;
+    height: 125px;
     object-fit: cover;
-    border-radius: 8px;
+    border-radius: 10px;
     border: 1px solid #e2e8f0;
     background: #f8fafc;
     flex-shrink: 0;
