@@ -23,56 +23,89 @@ function q(string $sql, array $params = []): PDOStatement {
         $st = db()->prepare($sql);
         $st->execute($params);
         return $st;
-
-    } catch (PDOException $e) {
+    } catch (Throwable $e) {
+        $code = $e->getCode();
         $parameterInfo = [];
 
         foreach ($params as $name => $value) {
             $parameterInfo[$name] = [
-                'type' => gettype($value),
-                'value' => is_scalar($value) ? $value : null
+                'type'  => gettype($value),
+                'value' => is_scalar($value) ? $value : null,
             ];
         }
 
-        $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 5);
+        $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 6);
 
         $log = "\n========== QUERY GAGAL ==========\n";
         $log .= "Waktu: " . date('Y-m-d H:i:s') . "\n";
-        $log .= "SQLSTATE: " . $e->getCode() . "\n";
+        $log .= "SQLSTATE/Code: " . $code . "\n";
         $log .= "Pesan: " . $e->getMessage() . "\n";
         $log .= "Query:\n" . $sql . "\n";
-        $log .= "Parameter: " . json_encode($parameterInfo) . "\n";
-        $log .= "Lokasi pemanggilan:\n" . json_encode($trace) . "\n";
+        $log .= "Parameter: " . json_encode($parameterInfo, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+        $log .= "Lokasi pemanggilan:\n" . json_encode($trace, JSON_UNESCAPED_SLASHES) . "\n";
         $log .= "================================\n";
 
-        file_put_contents(
+        @file_put_contents(
             __DIR__ . '/transaksi-error.log',
             $log,
-            FILE_APPEND
+            FILE_APPEND | LOCK_EX
         );
 
         throw $e;
     }
 }
 
-function q_all(string $sql, array $params = []): array { return q($sql, $params)->fetchAll(); }
-function q_row(string $sql, array $params = []): ?array { $r = q($sql, $params)->fetch(); return $r === false ? null : $r; }
-function q_val(string $sql, array $params = []) { $v = q($sql, $params)->fetchColumn(); return $v === false ? null : $v; }
+function q_all(string $sql, array $params = []): array {
+    return q($sql, $params)->fetchAll();
+}
+
+function q_row(string $sql, array $params = []): ?array {
+    $r = q($sql, $params)->fetch();
+    return $r === false ? null : $r;
+}
+
+function q_val(string $sql, array $params = []) {
+    $v = q($sql, $params)->fetchColumn();
+    return $v === false ? null : $v;
+}
 
 // Jalankan $fn dalam transaksi. $fn mengembalikan null bila sukses, atau string pesan galat (rollback).
 function transaksi(callable $fn): ?string {
     $pdo = db();
+
+    if ($pdo->inTransaction()) {
+        try {
+            $pdo->rollBack();
+        } catch (Throwable $ignore) {
+        }
+    }
+
+    // Paksa reset sesi transaksi jika ada status transaksi menggantung di PostgreSQL
+    try {
+        $pdo->exec('ROLLBACK');
+    } catch (Throwable $ignore) {
+    }
+
     $pdo->beginTransaction();
     try {
-        $err = $fn();
-        if ($err !== null) { $pdo->rollBack(); return $err; }
+        $galat = $fn();
+        if ($galat !== null) {
+            $pdo->rollBack();
+            return $galat;
+        }
         $pdo->commit();
         return null;
     } catch (Throwable $e) {
-        if ($pdo->inTransaction()) $pdo->rollBack();
+        if ($pdo->inTransaction()) {
+            try {
+                $pdo->rollBack();
+            } catch (Throwable $ignore) {
+            }
+        }
         throw $e;
     }
 }
+
 function ints(?array $r, string ...$kolom): ?array {
     if ($r) foreach ($kolom as $k) if (isset($r[$k])) $r[$k] = (int)$r[$k];
     return $r;
@@ -820,68 +853,156 @@ function buat_peminjaman(
     $ids = [];
     foreach ($items as $it) {
         $id = (int)(is_array($it) ? ($it['id'] ?? 0) : $it);
-        if ($id > 0) $ids[$id] = $id;
+        if ($id > 0) {
+            $ids[$id] = $id;
+        }
     }
     $ids = array_values($ids);
-    sort($ids); // urutan kunci konsisten agar tidak deadlock
+    sort($ids);
 
-    if (!$ids)                                    { $galat = 'Pilih minimal satu barang.'; return null; }
-    if (empty($user['org']))                      { $galat = 'Hanya akun OKI yang dapat mengajukan peminjaman.'; return null; }
-    if (trim($pj_nama) === '' || trim($pj_telp) === '') { $galat = 'Nama dan no. telepon penanggung jawab wajib diisi.'; return null; }
-    if ($sampai < $dari)                          { $galat = 'Tanggal kembali tidak boleh sebelum tanggal pinjam.'; return null; }
+    if (!$ids) {
+        $galat = 'Pilih minimal satu barang.';
+        return null;
+    }
+    if (empty($user['org'])) {
+        $galat = 'Hanya akun OKI yang dapat mengajukan peminjaman.';
+        return null;
+    }
+    if (trim($pj_nama) === '' || trim($pj_telp) === '') {
+        $galat = 'Nama dan no. telepon penanggung jawab wajib diisi.';
+        return null;
+    }
+    if ($sampai < $dari) {
+        $galat = 'Tanggal kembali tidak boleh sebelum tanggal pinjam.';
+        return null;
+    }
 
     $pid = null;
+
     try {
         $galat = transaksi(function () use (&$pid, $user, $ids, $dari, $sampai, $keperluan, $catatan, $pj_nama, $pj_telp) {
             $orgPemilik = null;
             $daftar = [];
 
             foreach ($ids as $idBarang) {
-                q("SELECT id_barang FROM barang WHERE id_barang = :id FOR UPDATE", ['id' => $idBarang]);
                 $b = get_barang($idBarang);
-
-                if (!$b || !in_array($b['status'], ['tersedia', 'dipinjam'], true))
+                if (!$b || !in_array($b['status'], ['tersedia', 'dipinjam'], true)) {
                     return 'Ada barang yang tidak tersedia atau tidak ditemukan.';
-                if ((int)$b['org'] === (int)$user['org'])
+                }
+                if ((int)$b['org'] === (int)$user['org']) {
                     return 'Tidak dapat meminjam barang milik organisasi sendiri.';
-                if ($b['org_verif'] !== 'terverifikasi')
+                }
+                if ($b['org_verif'] !== 'terverifikasi') {
                     return 'Organisasi pemilik barang belum terverifikasi.';
+                }
 
-                if ($orgPemilik === null) $orgPemilik = (int)$b['org'];
-                elseif ($orgPemilik !== (int)$b['org'])
+                if ($orgPemilik === null) {
+                    $orgPemilik = (int)$b['org'];
+                } elseif ($orgPemilik !== (int)$b['org']) {
                     return 'Barang dalam satu pengajuan harus berasal dari satu OKI pemilik.';
+                }
 
-                if (!unit_tersedia($idBarang, $dari, $sampai))
+                q("SELECT id_barang FROM barang WHERE id_barang = :id FOR UPDATE", ['id' => $idBarang]);
+
+                if (!unit_tersedia($idBarang, $dari, $sampai)) {
                     return 'Barang ' . $b['nama'] . ' (' . $b['kode'] . ') sudah terpakai pada tanggal tersebut.';
+                }
 
-                $daftar[] = ['id' => $idBarang, 'nama' => $b['nama'], 'kode' => $b['kode']];
+                $daftar[] = [
+                    'id'   => $idBarang,
+                    'nama' => $b['nama'],
+                    'kode' => $b['kode'],
+                ];
             }
 
             $pid = (int)q_val("
-                INSERT INTO peminjaman (id_user_peminjam, id_organisasi_pemilik, nama_penanggung_jawab,
-                                        no_telp_penanggung_jawab, tgl_pinjam, tgl_kembali, keperluan, catatan, status)
+                INSERT INTO peminjaman (
+                    id_user_peminjam, id_organisasi_pemilik, nama_penanggung_jawab,
+                    no_telp_penanggung_jawab, tgl_pinjam, tgl_kembali, keperluan, catatan, status
+                )
                 VALUES (:u, :pk, :pj, :tel, :d, :s, :kp, :ct, 'menunggu')
                 RETURNING id_peminjaman
-            ", ['u' => $user['id'], 'pk' => $orgPemilik, 'pj' => trim($pj_nama), 'tel' => trim($pj_telp),
-                'd' => $dari, 's' => $sampai, 'kp' => $keperluan, 'ct' => $catatan]);
+            ", [
+                'u'   => $user['id'],
+                'pk'  => $orgPemilik,
+                'pj'  => trim($pj_nama),
+                'tel' => trim($pj_telp),
+                'd'   => $dari,
+                's'   => $sampai,
+                'kp'  => $keperluan,
+                'ct'  => $catatan,
+            ]);
 
-            foreach ($daftar as $b) {
-                q("INSERT INTO detail_peminjaman (id_peminjaman, id_barang, id_organisasi_pemilik)
-                   VALUES (:p, :b, :o)", ['p' => $pid, 'b' => $b['id'], 'o' => $orgPemilik]);
+            if ($pid <= 0) {
+                return 'Gagal membuat data peminjaman.';
             }
 
-            q("INSERT INTO log_status (id_peminjaman, id_user, status_sebelumnya, status_baru, keterangan)
-               VALUES (:p, :u, NULL, 'menunggu', 'Pengajuan dibuat')", ['p' => $pid, 'u' => $user['id']]);
+            foreach ($daftar as $b) {
+                q("
+                    INSERT INTO detail_peminjaman (id_peminjaman, id_barang, id_organisasi_pemilik)
+                    VALUES (:p, :b, :o)
+                ", [
+                    'p' => $pid,
+                    'b' => $b['id'],
+                    'o' => $orgPemilik,
+                ]);
+            }
 
-            $peminjam = q_val("SELECT nama_organisasi FROM organisasi WHERE id_organisasi = :id", ['id' => $user['org']]);
-            $ringkasan = implode(', ', array_map(fn($b) => $b['nama'] . ' (' . $b['kode'] . ')', $daftar));
+            q("
+                INSERT INTO log_status (id_peminjaman, id_user, status_sebelumnya, status_baru, keterangan)
+                VALUES (:p, :u, NULL, 'menunggu', 'Pengajuan dibuat')
+            ", [
+                'p' => $pid,
+                'u' => $user['id'],
+            ]);
+
+            $peminjam = q_val(
+                "SELECT nama_organisasi FROM organisasi WHERE id_organisasi = :id",
+                ['id' => $user['org']]
+            );
+            $ringkasan = implode(', ', array_map(
+                fn($b) => $b['nama'] . ' (' . $b['kode'] . ')',
+                $daftar
+            ));
             notif_org($orgPemilik, $pid, 'Pengajuan baru', "$peminjam mengajukan peminjaman $ringkasan (#$pid)");
+
             return null;
         });
     } catch (PDOException $e) {
-        // P0001 = aturan dari trigger database (mis. peminjam bukan user OKI / meminjam barang sendiri)
-        if ($e->getCode() === 'P0001') { $galat = 'Pengajuan ditolak oleh aturan database: ' . $e->getMessage(); return null; }
-        throw $e;
+        $pdo = db();
+        if ($pdo->inTransaction()) {
+            try {
+                $pdo->rollBack();
+            } catch (Throwable $ignore) {
+            }
+        }
+
+        $prev = $e->getPrevious();
+        $debugLog = "\n========== GAGAL BUAT_PEMINJAMAN ==========\n";
+        $debugLog .= "Waktu: " . date('Y-m-d H:i:s') . "\n";
+        $debugLog .= "SQLSTATE: " . $e->getCode() . "\n";
+        $debugLog .= "Pesan: " . $e->getMessage() . "\n";
+        if ($prev) {
+            $debugLog .= "Previous [" . $prev->getCode() . "]: " . $prev->getMessage() . "\n";
+        }
+        $debugLog .= "User ID: " . ($user['id'] ?? 'null') . " | Org ID: " . ($user['org'] ?? 'null') . "\n";
+        $debugLog .= "Barang IDs: " . json_encode($ids) . " | Tgl: $dari s/d $sampai\n";
+        $debugLog .= "Trace:\n" . $e->getTraceAsString() . "\n";
+        $debugLog .= "===========================================\n";
+        @file_put_contents(__DIR__ . '/transaksi-error.log', $debugLog, FILE_APPEND | LOCK_EX);
+
+        if ($e->getCode() === 'P0001') {
+            $galat = $e->getMessage();
+            return null;
+        }
+
+        if ($e->getCode() === '25P02') {
+            $galat = 'Transaksi database terganggu sebelum proses selesai. Silakan coba ulangi pengajuan.';
+            return null;
+        }
+
+        $galat = 'Gagal [' . $e->getCode() . ']: ' . $e->getMessage();
+        return null;
     }
 
     return $galat === null ? $pid : null;
