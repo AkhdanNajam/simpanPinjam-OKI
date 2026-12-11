@@ -278,12 +278,18 @@ function base_url_path(): string {
     }
     return '.';
 }
-function url_foto_barang(?string $url): string {
-    $val = trim((string)($url ?? ''));
-    if ($val === '') return '';
-    if (preg_match('#^https?://#i', $val)) return $val;
-    return base_url_path() . '/' . ltrim($val, '/');
+function url_foto_barang(?string $raw): string
+{
+    $raw = trim((string)$raw);
+    if ($raw === '') {
+        return '/simpanPinjam-OKI/assets/img/no-image.png';
+    }
+    if (preg_match('#^https?://#i', $raw)) {
+        return $raw;
+    }
+    return '/' . ltrim($raw, '/');
 }
+
 // Menambah kunci foto_url dari kolom foto_raw (url_foto foto utama).
 function lampirkan_foto_url(array $r): array {
     $r = ints($r, 'id', 'org', 'tersedia', 'id_foto');
@@ -1304,4 +1310,65 @@ function reset_data_demo(): void {
     db()->exec("TRUNCATE notifikasi, log_status, foto_barang, detail_pengembalian, pengembalian,
                 detail_peminjaman, peminjaman, barang, kategori, users, organisasi RESTART IDENTITY CASCADE");
     db()->exec(file_get_contents(dirname(__DIR__) . '/database/seed.sql'));
+}
+
+// Ambil daftar item beserta foto utama untuk halaman Detail Peminjaman.
+function detail_peminjaman_items(int $id_peminjaman): array {
+    $rows = q_all("
+        SELECT dp.id_detail, dp.id_peminjaman, dp.id_barang,
+               dp.status_persetujuan, dp.alasan_penolakan,
+               dp.kondisi_keluar, dp.status_pengembalian, dp.kondisi_kembali,
+               b.kode_barang AS kode, b.nama_barang AS nama,
+               b.kondisi, b.maks_hari AS maks, b.lokasi,
+               f.id_foto, f.url_foto AS foto_raw
+        FROM detail_peminjaman dp
+        JOIN barang b ON b.id_barang = dp.id_barang
+        " . SQL_FOTO_UTAMA . "
+        WHERE dp.id_peminjaman = :id
+        ORDER BY b.nama_barang, b.kode_barang, dp.id_detail
+    ", ['id' => $id_peminjaman]);
+
+    return array_map(function ($r) {
+        $r = ints($r, 'id_detail', 'id_peminjaman', 'id_barang', 'maks', 'id_foto');
+        $r['foto_url'] = url_foto_barang($r['foto_raw'] ?? null);
+        return $r;
+    }, $rows);
+}
+
+// Ambil daftar barang terpilih beserta foto utama untuk halaman Ajukan Peminjaman.
+function barang_untuk_ajukan(array $ids): array {
+    $bersih = [];
+    foreach ($ids as $id) {
+        $n = (int)$id;
+        if ($n > 0) $bersih[$n] = $n;
+    }
+    $bersih = array_values($bersih);
+    if (!$bersih) return [];
+
+    $ph = [];
+    $params = [];
+    foreach ($bersih as $i => $n) {
+        $k = ':b' . $i;
+        $ph[] = $k;
+        $params[$k] = $n;
+    }
+
+    $rows = q_all("
+        SELECT b.id_barang AS id, b.id_organisasi AS org,
+               o.nama_organisasi AS org_nama,
+               b.kode_barang AS kode, b.nama_barang AS nama,
+               b.kondisi, b.maks_hari AS maks, b.status, b.lokasi,
+               f.id_foto, f.url_foto AS foto_raw
+        FROM barang b
+        JOIN organisasi o ON o.id_organisasi = b.id_organisasi
+        " . SQL_FOTO_UTAMA . "
+        WHERE b.id_barang IN (" . implode(', ', $ph) . ")
+        ORDER BY b.nama_barang, b.kode_barang
+    ", $params);
+
+    return array_map(function ($r) {
+        $r = ints($r, 'id', 'org', 'maks', 'id_foto');
+        $r['foto_url'] = url_foto_barang($r['foto_raw'] ?? null);
+        return $r;
+    }, $rows);
 }
