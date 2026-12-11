@@ -1,0 +1,103 @@
+[1mdiff --git a/includes/koneksi.php b/includes/koneksi.php[m
+[1mindex 4b83206..af31ad8 100644[m
+[1m--- a/includes/koneksi.php[m
+[1m+++ b/includes/koneksi.php[m
+[36m@@ -1,5 +1,8 @@[m
+ <?php[m
+[31m-// Koneksi PostgreSQL via PDO[m
+[32m+[m[32m// Koneksi PostgreSQL (Neon) via PDO.[m
+[32m+[m[32m//[m
+[32m+[m[32m// Konfigurasi: nilai bawaan di bawah dipakai untuk development; di Render bisa ditimpa lewat[m
+[32m+[m[32m// DATABASE_URL atau DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS (environment variable).[m
+ date_default_timezone_set('Asia/Jakarta');[m
+ [m
+ function db(): PDO {[m
+[36m@@ -14,29 +17,75 @@[m [mfunction db(): PDO {[m
+     $nama = getenv('DB_NAME') ?: 'neondb';[m
+     $user = getenv('DB_USER') ?: 'neondb_owner';[m
+     $pass = getenv('DB_PASS') ?: 'npg_lBEy1kM3GtzV';[m
+[32m+[m[32m    // ===== ISI DI SINI (database bersama) =====[m
+[32m+[m[32m    $cfg = [[m
+[32m+[m[32m        'host' => 'ep-late-sound-biewdjoa.c-5.ap-southeast-1.aws.neon.tech',[m
+[32m+[m[32m        'port' => '5432',[m
+[32m+[m[32m        'nama' => 'neondb',[m
+[32m+[m[32m        'user' => 'neondb_owner',[m
+[32m+[m[32m        'pass' => 'npg_lBEy1kM3GtzV',[m
+[32m+[m[32m        'endpoint' => '',[m
+[32m+[m[32m    ];[m
+[32m+[m[32m    // ==========================================[m
+ [m
+[31m-    if (!$host || !$nama || !$user || !$pass) {[m
+[31m-        error_log('Konfigurasi database belum lengkap.');[m
+[32m+[m[32m    // Environment variable (mis. di Render) menimpa nilai di atas[m
+[32m+[m[32m    if ($url = getenv('DATABASE_URL')) {[m
+[32m+[m[32m        $u = parse_url($url);[m
+[32m+[m[32m        $cfg['host'] = $u['host'] ?? $cfg['host'];[m
+[32m+[m[32m        $cfg['port'] = (string)($u['port'] ?? $cfg['port']);[m
+[32m+[m[32m        $cfg['nama'] = ltrim($u['path'] ?? '', '/') ?: $cfg['nama'];[m
+[32m+[m[32m        $cfg['user'] = isset($u['user']) ? urldecode($u['user']) : $cfg['user'];[m
+[32m+[m[32m        $cfg['pass'] = isset($u['pass']) ? urldecode($u['pass']) : $cfg['pass'];[m
+[32m+[m[32m    } else {[m
+[32m+[m[32m        $cfg['host'] = getenv('DB_HOST') ?: $cfg['host'];[m
+[32m+[m[32m        $cfg['port'] = getenv('DB_PORT') ?: $cfg['port'];[m
+[32m+[m[32m        $cfg['nama'] = getenv('DB_NAME') ?: $cfg['nama'];[m
+[32m+[m[32m        $cfg['user'] = getenv('DB_USER') ?: $cfg['user'];[m
+[32m+[m[32m        $cfg['pass'] = getenv('DB_PASS') ?: $cfg['pass'];[m
+[32m+[m[32m    }[m
+[32m+[m[32m    $cfg['endpoint'] = getenv('DB_ENDPOINT') ?: $cfg['endpoint'];[m
+[32m+[m
+[32m+[m[32m    // Neon butuh endpoint ID (bagian awal host, tanpa "-pooler"). libpq lama (mis. PHP di Windows) tidak[m
+[32m+[m[32m    // mengirimnya otomatis lewat SNI, jadi diisi otomatis dari host agar jalan di semua komputer.[m
+[32m+[m[32m    if ($cfg['endpoint'] === '' && substr($cfg['host'], -9) === 'neon.tech') {[m
+[32m+[m[32m        $cfg['endpoint'] = preg_replace('/-pooler$/', '', explode('.', $cfg['host'])[0]);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    // Di production pesan galat tidak boleh membocorkan detail; saat development ditampilkan apa adanya.[m
+[32m+[m[32m    $dev = getenv('APP_ENV') !== 'production';[m
+[32m+[m[32m    $gagal = function (string $umum, string $detail = '') use ($dev) {[m
+[32m+[m[32m        error_log('Database: ' . $umum . ($detail !== '' ? ' | ' . $detail : ''));[m
+         http_response_code(500);[m
+[31m-        exit('Konfigurasi database belum lengkap.');[m
+[32m+[m[32m        exit($umum . ($dev && $detail !== '' ? "\n\nDetail (hanya tampil saat development):\n" . $detail : ''));[m
+[32m+[m[32m    };[m
+[32m+[m
+[32m+[m[32m    if (!$cfg['host'] || !$cfg['nama'] || !$cfg['user'] || !$cfg['pass']) {[m
+[32m+[m[32m        $gagal('Konfigurasi database belum lengkap.', 'Isi host, nama, user, dan password di includes/koneksi.php (atau lewat environment variable).');[m
+     }[m
+ [m
+[31m-    try {[m
+[31m-        $dsn = "pgsql:host=$host;port=$port;dbname=$nama;sslmode=require";[m
+[32m+[m[32m    if (!extension_loaded('pdo_pgsql')) {[m
+[32m+[m[32m        $gagal('Driver PostgreSQL belum aktif.', 'Aktifkan extension=pdo_pgsql dan extension=pgsql di php.ini, lalu restart Apache.');[m
+[32m+[m[32m    }[m
+ [m
+[31m-        $pdo = new PDO($dsn, $user, $pass, [[m
+[32m+[m[32m    // Neon mewajibkan SSL[m
+[32m+[m[32m    $dsn = "pgsql:host={$cfg['host']};port={$cfg['port']};dbname={$cfg['nama']};sslmode=require;connect_timeout=15";[m
+[32m+[m[32m    if ($cfg['endpoint'] !== '') {[m
+[32m+[m[32m        $dsn .= ";options='endpoint={$cfg['endpoint']}'";[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    try {[m
+[32m+[m[32m        $pdo = new PDO($dsn, $cfg['user'], $cfg['pass'], [[m
+             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,[m
+             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,[m
+[31m-            PDO::ATTR_EMULATE_PREPARES => false,[m
+         ]);[m
+[32m+[m[32m    } catch (PDOException $e) {[m
+[32m+[m[32m        $gagal('Gagal terhubung ke database.', $e->getMessage());[m
+[32m+[m[32m    }[m
+ [m
+[32m+[m[32m    try {[m
+         $pdo->exec("SET TIME ZONE 'Asia/Jakarta'");[m
+[31m-[m
+     } catch (PDOException $e) {[m
+[31m-        error_log('Database connection error: ' . $e->getMessage());[m
+[31m-        http_response_code(500);[m
+[31m-        exit('Gagal terhubung ke database.');[m
+     }[m
+ [m
+     return $pdo;[m
+[31m-}[m
+[32m+[m[32m}[m
+\ No newline at end of file[m

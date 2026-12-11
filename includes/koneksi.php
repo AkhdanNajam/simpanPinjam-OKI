@@ -86,6 +86,5 @@ function db(): PDO {
         $pdo->exec("SET TIME ZONE 'Asia/Jakarta'");
     } catch (PDOException $e) {
     }
-
     return $pdo;
 }
