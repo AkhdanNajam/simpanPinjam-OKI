@@ -20,7 +20,7 @@ $f = ['q' => get_str('q'), 'kategori' => (int)get_str('kategori'), 'jenis' => $j
 if ($oki) $f['kecuali_org'] = (int)$user['org'];
 $katalog = cari_barang($f, $admin);
 $rentang = $dari === $sampai ? tgl_id($dari) : tgl_id($dari) . ' – ' . tgl_id($sampai);
-$colspanKosong = $admin ? 9 : 8;
+$colspanKosong = $admin ? 8 : 7;
 ?>
 <section>
  <div class="judul-bar">
@@ -69,22 +69,20 @@ $colspanKosong = $admin ? 9 : 8;
 
  <div class="table-responsive">
  <table class="tabel-katalog">
-  <colgroup>
-   <col style="width:<?php echo $admin ? 10 : 11; ?>%">
+   <colgroup>
+   <col style="width:<?php echo $admin ? 15 : 16; ?>%">
    <col style="width:<?php echo $admin ? 24 : 28; ?>%">
+   <col style="width:<?php echo $admin ? 15 : 17; ?>%">
    <col style="width:<?php echo $admin ? 12 : 13; ?>%">
-   <col style="width:<?php echo $admin ? 13 : 14; ?>%">
-   <col style="width:<?php echo $admin ? 10 : 12; ?>%">
-   <col style="width:<?php echo $admin ? 6 : 7; ?>%">
-   <col style="width:9%">
-   <?php if ($admin): ?><col style="width:9%"><?php endif; ?>
-   <col style="width:<?php echo $admin ? 7 : 6; ?>%">
+   <col style="width:<?php echo $admin ? 7 : 8; ?>%">
+   <col style="width:<?php echo $admin ? 10 : 11; ?>%">
+   <?php if ($admin): ?><col style="width:10%"><?php endif; ?>
+   <col style="width:7%">
   </colgroup>
   <thead>
    <tr>
     <th>Kode</th>
     <th>Nama Barang</th>
-    <th>Kategori</th>
     <th>Pemilik</th>
     <th class="tengah">Ketersediaan</th>
     <th class="tengah">Maks. hari</th>
@@ -112,7 +110,6 @@ $colspanKosong = $admin ? 9 : 8;
      <?php if (!empty($b['deskripsi'])): ?><small class="catatan"><?php echo e($b['deskripsi']); ?></small><?php endif; ?>
      <!-- <?php if (!empty($b['lokasi'])): ?><small class="catatan">Lokasi: <?php echo e($b['lokasi']); ?></small><?php endif; ?> -->
     </td>
-    <td><?php echo e($b['kategori']); ?></td>
     <td><?php echo e($b['org_nama']); ?></td>
     <td class="tengah"><?php echo badge($ket); ?></td>
     <td class="tengah"><?php echo !empty($b['maks']) ? (int)$b['maks'] : '–'; ?></td>
@@ -171,6 +168,7 @@ $colspanKosong = $admin ? 9 : 8;
 }
 .menu-titik-list a:hover,
 .menu-titik-list button:hover { background: #f1f5f9; }
+.tabel-katalog td code { white-space: nowrap; }
 </style>
 <script>
 (function () {
