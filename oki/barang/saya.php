@@ -53,14 +53,12 @@ $milik = barang_milik($user['org']);
     <div class="table-responsive">
         <table class="tabel-barang">
             <colgroup>
-                <col style="width:7%"><col style="width:10%"><col style="width:20%">
-                <col style="width:10%"><col style="width:13%"><col style="width:6%">
-                <col style="width:8%"><col style="width:9%"><col style="width:11%">
-                <col style="width:6%">
+                <col style="width:9%"><col style="width:17%"><col style="width:13%">
+                <col style="width:20%"><col style="width:8%"><col style="width:8%">
+                <col style="width:8%"><col style="width:11%"><col style="width:6%">
             </colgroup>
             <thead>
                 <tr>
-                    <th>Foto</th>
                     <th>Kode</th>
                     <th>Nama Barang</th>
                     <th>Kategori</th>
@@ -76,7 +74,7 @@ $milik = barang_milik($user['org']);
             <tbody>
                 <?php if (empty($milik)): ?>
                     <tr>
-                        <td colspan="10">
+                        <td colspan="9">
                             Belum ada barang. Silakan tambah lewat menu Tambah Barang.
                         </td>
                     </tr>
@@ -90,18 +88,6 @@ $milik = barang_milik($user['org']);
                         $lbl = $aktif ? 'Nonaktifkan' : 'Aktifkan';
                         ?>
                         <tr>
-                            <td>
-                                <?php if (!empty($b['foto_url'])): ?>
-                                    <img
-                                        src="<?php echo e($b['foto_url']); ?>"
-                                        alt="<?php echo e($b['nama']); ?>"
-                                        style="width:70px;height:60px;object-fit:cover;border-radius:6px;"
-                                    >
-                                <?php else: ?>
-                                    -
-                                <?php endif; ?>
-                            </td>
-
                             <td><code><?php echo e($b['kode']); ?></code></td>
                             <td>
                                 <?php echo e($b['nama']); ?>

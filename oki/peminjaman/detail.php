@@ -36,6 +36,16 @@ function lbl_kondisi(?string $k): string {
     return $k ? ucfirst(str_replace('_', ' ', $k)) : '-';
 }
 
+function foto_item(array $item): string {
+    if (!empty($item['foto_url'])) {
+        return (string)$item['foto_url'];
+    }
+    if (function_exists('url_foto_barang')) {
+        return url_foto_barang($item['foto_raw'] ?? $item['url_foto'] ?? null);
+    }
+    return '/simpanPinjam-OKI/assets/img/no-image.png';
+}
+
 $barang = item_peminjaman($p['id']);
 $riwayat_kembali = riwayat_pengembalian($p['id']);
 $riwayat_status = riwayat_peminjaman($p['id']);
@@ -64,6 +74,37 @@ $langkah_selesai = [
 
 $label = ['Pengajuan', 'Persetujuan', 'Serah Terima', 'Pengembalian'];
 ?>
+
+<style>
+.pjd-thumb {
+    width: 125px;
+    height: 125px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    flex-shrink: 0;
+}
+.pjd-thumb-sm {
+    width: 38px;
+    height: 38px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    flex-shrink: 0;
+}
+.pjd-item-flex {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.pjd-barang-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+</style>
 
 <section class="pjd">
 
@@ -139,10 +180,13 @@ $label = ['Pengajuan', 'Persetujuan', 'Serah Terima', 'Pengembalian'];
                                 <?php $d = (int)$i['id_detail']; ?>
                                 <div class="pjd-putus">
                                     <div class="pjd-putus-baris">
-                                        <div class="pjd-putus-info">
-                                            <strong><?php echo e($i['nama']); ?></strong>
-                                            <code><?php echo e($i['kode']); ?></code>
-                                            <div class="pjd-muted">Kondisi saat ini: <?php echo e(lbl_kondisi($i['kondisi_barang'])); ?></div>
+                                        <div class="pjd-item-flex">
+                                            <img src="<?php echo e(foto_item($i)); ?>" alt="<?php echo e($i['nama']); ?>" class="pjd-thumb">
+                                            <div class="pjd-putus-info">
+                                                <strong><?php echo e($i['nama']); ?></strong>
+                                                <code><?php echo e($i['kode']); ?></code>
+                                                <div class="pjd-muted">Kondisi saat ini: <?php echo e(lbl_kondisi($i['kondisi_barang'])); ?></div>
+                                            </div>
                                         </div>
 
                                         <div class="pjd-seg" role="radiogroup" aria-label="Keputusan untuk <?php echo e($i['nama']); ?> <?php echo e($i['kode']); ?>">
@@ -217,9 +261,12 @@ $label = ['Pengajuan', 'Persetujuan', 'Serah Terima', 'Pengembalian'];
                         <?php foreach ($barang_disetujui as $i): ?>
                             <?php $d = (int)$i['id_detail']; ?>
                             <div class="pjd-item">
-                                <div class="pjd-item-head">
-                                    <strong><?php echo e($i['nama']); ?></strong>
-                                    <code><?php echo e($i['kode']); ?></code>
+                                <div class="pjd-item-head pjd-item-flex">
+                                    <img src="<?php echo e(foto_item($i)); ?>" alt="<?php echo e($i['nama']); ?>" class="pjd-thumb-sm">
+                                    <div>
+                                        <strong><?php echo e($i['nama']); ?></strong>
+                                        <code><?php echo e($i['kode']); ?></code>
+                                    </div>
                                 </div>
                                 <div class="pjd-isian">
                                     <label>
@@ -265,10 +312,13 @@ $label = ['Pengajuan', 'Persetujuan', 'Serah Terima', 'Pengembalian'];
                                 ?>
 
                                 <div class="pjd-item">
-                                    <div class="pjd-item-head">
-                                        <strong><?php echo e($i['nama']); ?></strong>
-                                        <code><?php echo e($i['kode']); ?></code>
-                                        <span class="pjd-muted">Kondisi keluar: <?php echo e(lbl_kondisi($i['kondisi_keluar'])); ?></span>
+                                    <div class="pjd-item-head pjd-item-flex">
+                                        <img src="<?php echo e(foto_item($i)); ?>" alt="<?php echo e($i['nama']); ?>" class="pjd-thumb-sm">
+                                        <div>
+                                            <strong><?php echo e($i['nama']); ?></strong>
+                                            <code><?php echo e($i['kode']); ?></code>
+                                            <span class="pjd-muted">Kondisi keluar: <?php echo e(lbl_kondisi($i['kondisi_keluar'])); ?></span>
+                                        </div>
                                     </div>
 
                                     <input type="hidden"
@@ -340,7 +390,12 @@ $label = ['Pengajuan', 'Persetujuan', 'Serah Terima', 'Pengembalian'];
                                 <?php foreach ($barang as $i): ?>
                                     <tr>
                                         <td><code><?php echo e($i['kode']); ?></code></td>
-                                        <td><?php echo e($i['nama']); ?></td>
+                                        <td>
+                                            <div class="pjd-barang-cell">
+                                                <img src="<?php echo e(foto_item($i)); ?>" alt="<?php echo e($i['nama']); ?>" class="pjd-thumb-sm">
+                                                <span><?php echo e($i['nama']); ?></span>
+                                            </div>
+                                        </td>
                                         <td>
                                             <?php echo badge($i['status_persetujuan']); ?>
                                             <?php if (!empty($i['alasan_penolakan'])): ?>
