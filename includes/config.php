@@ -1,5 +1,6 @@
 <?php
 date_default_timezone_set('Asia/Jakarta');
+require_once __DIR__ . '/env.php';
 
 // Nilai harus sama persis dengan constraint di database (chk_kondisi_*, chk_jenis_oki).
 $KONDISI = ['baik', 'rusak_ringan', 'rusak_berat'];

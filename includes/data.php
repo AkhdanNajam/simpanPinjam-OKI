@@ -287,7 +287,11 @@ function url_foto_barang(?string $raw): string
     if (preg_match('#^https?://#i', $raw)) {
         return $raw;
     }
-    return url(ltrim($raw, '/'));
+    $rel = ltrim($raw, '/');
+    if (!is_file(dirname(__DIR__) . '/' . $rel)) {
+        return '';
+    }
+    return url($rel);
 }
 
 // Menambah kunci foto_url dari kolom foto_raw (url_foto foto utama).

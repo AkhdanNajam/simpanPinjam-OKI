@@ -1,5 +1,6 @@
 <?php
 date_default_timezone_set('Asia/Jakarta');
+require_once __DIR__ . '/env.php';
 
 function db(): PDO {
     static $pdo = null;
