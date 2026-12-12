@@ -1,8 +1,10 @@
-
 <?php
-$page_title = "Detail Peminjaman";
+$page_title  = "Detail Peminjaman";
 $wajib_login = ['admin'];
-include __DIR__ . '/../../includes/header.php';
+
+require_once __DIR__ . '/../../includes/config.php';
+// Jika ada file auth / fungsi get_peminjaman, item_peminjaman, riwayat_*, badge, dll.,
+// pastikan sudah dimuat di config.php atau sebelum redirect/header.php.
 
 $id = (int)($_GET['id'] ?? 0);
 
@@ -18,31 +20,33 @@ if (!$p) {
     redirect('admin/peminjaman/list.php');
 }
 
-$barang = item_peminjaman($id);
+$barang          = item_peminjaman($id);
 $riwayat_kembali = riwayat_pengembalian($id);
-$riwayat_status = riwayat_peminjaman($id);
+$riwayat_status  = riwayat_peminjaman($id);
 
 $status = (string)($p['status'] ?? '');
 
-$total_barang = count($barang);
+$total_barang  = count($barang);
 $total_kembali = 0;
-$total_sisa = 0;
+$total_sisa    = 0;
 
 foreach ($barang as $i) {
-    $total_kembali += (int)$i['sudah_kembali'];
-    $total_sisa += (int)$i['sisa_kembali'];
+    $total_kembali += (int)($i['sudah_kembali'] ?? 0);
+    $total_sisa    += (int)($i['sisa_kembali'] ?? 0);
 }
 
 $urutan_status = ['menunggu', 'disetujui', 'dipinjam', 'selesai'];
 
 $label_status = [
-    'menunggu' => 'Pengajuan',
+    'menunggu'  => 'Pengajuan',
     'disetujui' => 'Persetujuan',
-    'dipinjam' => 'Serah Terima',
-    'selesai' => 'Pengembalian'
+    'dipinjam'  => 'Serah Terima',
+    'selesai'   => 'Pengembalian',
 ];
 
 $posisi = array_search($status, $urutan_status, true);
+
+include __DIR__ . '/../../includes/header.php';
 ?>
 
 <style>
@@ -342,7 +346,7 @@ $posisi = array_search($status, $urutan_status, true);
                                 <td>
                                     <?php if (($item['status_persetujuan'] ?? '') !== 'disetujui'): ?>
                                         -
-                                    <?php elseif ((int)$item['sudah_kembali'] === 1): ?>
+                                    <?php elseif ((int)($item['sudah_kembali'] ?? 0) === 1): ?>
                                         Sudah kembali
                                         <?php if (!empty($item['waktu_kembali'])): ?>
                                             <br><small class="admin-detail-empty"><?php echo e($item['waktu_kembali']); ?></small>
