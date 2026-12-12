@@ -3,8 +3,9 @@ $page_title = "Tambah OKI";
 $wajib_login = ['admin'];
 include __DIR__ . '/../../includes/header.php';
 
-$flash = $_SESSION['flash'] ?? null;
-unset($_SESSION['flash']);
+$flash = get_flash();
+$old = $_SESSION['old'] ?? [];
+unset($_SESSION['old']);
 ?>
 
 <section>
@@ -26,29 +27,29 @@ unset($_SESSION['flash']);
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
                 <div>
                     <label for="nama" style="display: block; font-weight: 600; margin-bottom: 5px;">Nama OKI</label>
-                    <input type="text" id="nama" name="nama" placeholder="Contoh: BEM / HMTI / UKM PP" required style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                    <input type="text" id="nama" name="nama" maxlength="100" value="<?php echo e($old['nama'] ?? ''); ?>" placeholder="Contoh: BEM / HMTI / UKM PP" required style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px;">
                 </div>
 
                 <div>
                     <label for="jenis" style="display: block; font-weight: 600; margin-bottom: 5px;">Jenis</label>
                     <select id="jenis" name="jenis" required style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px;">
                         <option value="">-- Pilih Jenis --</option>
-                        <option value="LT">LT</option>
-                        <option value="HMJ">HMJ</option>
-                        <option value="UKM">UKM</option>
+                        <?php foreach ($JENIS_OKI as $j): ?>
+                            <option value="<?php echo e($j); ?>" <?php echo ($old['jenis'] ?? '') === $j ? 'selected' : ''; ?>><?php echo e($j); ?></option>
+                        <?php endforeach; ?>
                     </select>
                 </div>
 
                 <div>
                     <label for="kontak" style="display: block; font-weight: 600; margin-bottom: 5px;">Kontak</label>
-                    <input type="text" id="kontak" name="kontak" placeholder="Contoh: 081200000001" required style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                    <input type="text" id="kontak" name="kontak" maxlength="20" value="<?php echo e($old['kontak'] ?? ''); ?>" placeholder="Contoh: 081200000001" required style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px;">
                 </div>
 
                 <div>
                     <label for="status_verifikasi" style="display: block; font-weight: 600; margin-bottom: 5px;">Status Verifikasi</label>
                     <select id="status_verifikasi" name="status_verifikasi" style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                        <option value="terverifikasi" selected>terverifikasi</option>
-                        <option value="menunggu">menunggu</option>
+                        <option value="terverifikasi" <?php echo ($old['statusVerifikasi'] ?? 'terverifikasi') === 'terverifikasi' ? 'selected' : ''; ?>>terverifikasi</option>
+                        <option value="menunggu" <?php echo ($old['statusVerifikasi'] ?? '') === 'menunggu' ? 'selected' : ''; ?>>menunggu</option>
                     </select>
                 </div>
             </div>
@@ -59,21 +60,18 @@ unset($_SESSION['flash']);
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
                 <div>
+                    <label for="pengurus" style="display: block; font-weight: 600; margin-bottom: 5px;">Nama Pengurus Akun (opsional)</label>
+                    <input type="text" id="pengurus" name="pengurus" maxlength="100" value="<?php echo e($old['pengurus'] ?? ''); ?>" placeholder="Default: Perwakilan [Nama OKI]" style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                </div>
+
+                <div>
                     <label for="email" style="display: block; font-weight: 600; margin-bottom: 5px;">Email Login</label>
-                    <input type="email" id="email" name="email" placeholder="Contoh: bem@okipolinema.ac.id" required style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                    <input type="email" id="email" name="email" maxlength="100" value="<?php echo e($old['email'] ?? ''); ?>" placeholder="Contoh: bem@okipolinema.ac.id" required style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px;">
                 </div>
 
                 <div>
                     <label for="password" style="display: block; font-weight: 600; margin-bottom: 5px;">Password Awal</label>
                     <input type="password" id="password" name="password" placeholder="Minimal 6 karakter" minlength="6" required style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                </div>
-
-                <div>
-                    <label for="status_akun" style="display: block; font-weight: 600; margin-bottom: 5px;">Status Akun</label>
-                    <select id="status_akun" name="status_akun" style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                        <option value="aktif" selected>aktif</option>
-                        <option value="nonaktif">nonaktif</option>
-                    </select>
                 </div>
             </div>
         </fieldset>

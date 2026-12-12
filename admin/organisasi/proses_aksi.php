@@ -17,8 +17,7 @@ if ($aksi === 'ok' || $aksi === 'no') {
     $galat = hapus_org($id);
     set_flash($galat ? 'error' : 'success', $galat ?: 'OKI dihapus.');
 } elseif ($aksi === 'akun') {
-    toggle_akun_org($id);
-    set_flash('success', 'Status akun diperbarui.');
+    set_flash('error', 'Fitur nonaktifkan akun belum didukung skema database saat ini.');
 } else {
     set_flash('error', 'Aksi tidak dikenal.');
 }

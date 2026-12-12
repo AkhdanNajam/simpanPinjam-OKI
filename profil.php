@@ -21,7 +21,7 @@ $pengurus = nama_pengurus($user['id']);
  <form method="post" action="proses_profil.php"><?php echo csrf_field(); ?>
  <input type="hidden" name="aksi" value="profil">
  <label for="nama">Nama Organisasi</label>
- <input type="text" id="nama" name="nama" maxlength="150" value="<?php echo e($old['nama'] ?? $org['nama']); ?>" required>
+ <input type="text" id="nama" name="nama" maxlength="100" value="<?php echo e($old['nama'] ?? $org['nama']); ?>" required>
  <label for="jenis">Jenis OKI</label>
  <select id="jenis" name="jenis" required>
  <?php foreach ($JENIS_OKI as $j): ?>
@@ -31,7 +31,7 @@ $pengurus = nama_pengurus($user['id']);
  <label for="kontak">Kontak</label>
  <input type="text" id="kontak" name="kontak" maxlength="20" value="<?php echo e($old['kontak'] ?? $org['kontak']); ?>">
  <label for="pengurus">Nama Pengurus (akun)</label>
- <input type="text" id="pengurus" name="pengurus" maxlength="150" value="<?php echo e($old['pengurus'] ?? $pengurus); ?>" required>
+ <input type="text" id="pengurus" name="pengurus" maxlength="100" value="<?php echo e($old['pengurus'] ?? $pengurus); ?>" required>
  <button type="submit">Simpan Profil</button>
  </form>
  <?php else: ?>

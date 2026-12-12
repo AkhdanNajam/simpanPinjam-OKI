@@ -22,42 +22,41 @@ $nama             = trim($_POST['nama'] ?? '');
 $jenis            = trim($_POST['jenis'] ?? '');
 $kontak           = trim($_POST['kontak'] ?? '');
 $statusVerifikasi = trim($_POST['status_verifikasi'] ?? 'terverifikasi');
+$pengurus         = trim($_POST['pengurus'] ?? '');
 $email            = trim($_POST['email'] ?? '');
 $password         = $_POST['password'] ?? '';
-$statusAkun       = trim($_POST['status_akun'] ?? 'aktif');
 
 $errors = [];
 
-// Validasi data OKI sesuai constraint database
+// Validasi data OKI sesuai constraint database (varchar(100), varchar(20))
 if ($nama === '') $errors[] = 'Nama OKI wajib diisi.';
-if (mb_strlen($nama) > 150) $errors[] = 'Nama OKI maksimal 150 karakter.';
-if (!in_array($jenis, ['LT', 'HMJ', 'UKM', 'Lainnya'], true)) {
+elseif (mb_strlen($nama) > 100) $errors[] = 'Nama OKI maksimal 100 karakter.';
+elseif (org_nama_ada($nama)) $errors[] = 'Nama OKI sudah terdaftar.';
+
+if (!in_array($jenis, $JENIS_OKI, true)) {
     $errors[] = 'Jenis OKI tidak valid.';
 }
 if ($kontak === '') $errors[] = 'Kontak wajib diisi.';
-if (mb_strlen($kontak) > 50) $errors[] = 'Kontak maksimal 50 karakter.';
+elseif (mb_strlen($kontak) > 20 || !preg_match('/^[0-9+\-\s]{6,20}$/', $kontak)) {
+    $errors[] = 'Kontak harus 6–20 karakter (angka, +, -, atau spasi).';
+}
 if (!in_array($statusVerifikasi, ['menunggu', 'terverifikasi', 'ditolak'], true)) {
     $errors[] = 'Status verifikasi tidak valid.';
 }
 
 // Validasi akun login OKI
+if (mb_strlen($pengurus) > 100) {
+    $errors[] = 'Nama pengurus maksimal 100 karakter.';
+}
 if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     $errors[] = 'Format email login tidak valid.';
+} elseif (mb_strlen($email) > 100) {
+    $errors[] = 'Email maksimal 100 karakter.';
+} elseif (email_ada($email)) {
+    $errors[] = 'Email login sudah terdaftar.';
 }
-if (mb_strlen($email) > 150) $errors[] = 'Email maksimal 150 karakter.';
-if (mb_strlen($password) < 6) $errors[] = 'Password minimal 6 karakter.';
-if (!in_array($statusAkun, ['aktif', 'nonaktif'], true)) {
-    $errors[] = 'Status akun tidak valid.';
-}
-
-// Cek duplikasi email pada tabel users
-if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    $pdo = db();
-    $cekEmail = $pdo->prepare("select id_user from users where lower(email) = lower(:email) limit 1");
-    $cekEmail->execute([':email' => $email]);
-    if ($cekEmail->fetch()) {
-        $errors[] = 'Email login sudah terdaftar.';
-    }
+if (mb_strlen($password) < 6) {
+    $errors[] = 'Password minimal 6 karakter.';
 }
 
 // Jika validasi gagal
@@ -65,47 +64,43 @@ if ($errors) {
     set_flash('error', implode(' ', $errors));
     $_SESSION['old'] = compact(
         'nama', 'jenis', 'kontak', 'statusVerifikasi',
-        'email', 'statusAkun'
+        'pengurus', 'email'
     );
     redirect('admin/organisasi/tambah_oki.php');
 }
 
-// Simpan akun login (users) dan data organisasi (organisasi) dalam satu transaksi
+$namaPengurus = $pengurus !== '' ? $pengurus : mb_substr('Perwakilan ' . $nama, 0, 100);
+$hashPassword = password_hash($password, PASSWORD_DEFAULT);
+
+// Simpan data organisasi (organisasi) terlebih dahulu, lalu akun login (users) dalam satu transaksi
 try {
     $err = transaksi(function () use (
         $nama, $jenis, $kontak, $statusVerifikasi,
-        $email, $password
+        $namaPengurus, $email, $hashPassword
     ) {
-        $pdo = db();
-
-        // 1. Insert akun login role 'organisasi' ke tabel users
-        $hashPassword = password_hash($password, PASSWORD_DEFAULT);
-        $stUser = $pdo->prepare("
-            insert into users (email, password_hash, role)
-            values (:email, :password_hash, 'organisasi')
-            returning id_user
-        ");
-        $stUser->execute([
-            ':email'         => $email,
-            ':password_hash' => $hashPassword,
+        $idOrg = (int)q_val("
+            INSERT INTO organisasi (nama_organisasi, jenis_oki, kontak, status_verifikasi)
+            VALUES (:nama_organisasi, :jenis_oki, :kontak, :status_verifikasi)
+            RETURNING id_organisasi
+        ", [
+            'nama_organisasi'   => $nama,
+            'jenis_oki'         => $jenis,
+            'kontak'            => $kontak,
+            'status_verifikasi' => $statusVerifikasi,
         ]);
 
-        $idUser = (int)$stUser->fetchColumn();
-        if ($idUser <= 0) {
-            return 'Gagal mengambil id_user akun baru.';
+        if ($idOrg <= 0) {
+            return 'Gagal menyimpan data organisasi.';
         }
 
-        // 2. Insert data organisasi OKI yang berelasi ke id_user
-        $stOrg = $pdo->prepare("
-            insert into organisasi (id_user, nama_organisasi, jenis_oki, kontak, status_verifikasi)
-            values (:id_user, :nama_organisasi, :jenis_oki, :kontak, :status_verifikasi)
-        ");
-        $stOrg->execute([
-            ':id_user'           => $idUser,
-            ':nama_organisasi'   => $nama,
-            ':jenis_oki'         => $jenis,
-            ':kontak'            => $kontak,
-            ':status_verifikasi' => $statusVerifikasi,
+        q("
+            INSERT INTO users (id_organisasi, nama, email, password, role)
+            VALUES (:id_organisasi, :nama, :email, :password, 'oki')
+        ", [
+            'id_organisasi' => $idOrg,
+            'nama'          => $namaPengurus,
+            'email'         => $email,
+            'password'      => $hashPassword,
         ]);
 
         return null;
@@ -124,9 +119,13 @@ try {
 
     $_SESSION['old'] = compact(
         'nama', 'jenis', 'kontak', 'statusVerifikasi',
-        'email', 'statusAkun'
+        'pengurus', 'email'
     );
 
-    set_flash('error', 'Data OKI gagal ditambahkan: ' . $e->getMessage());
+    $pesan = ($e instanceof PDOException && kode_unik($e))
+        ? 'Nama organisasi atau email sudah terdaftar.'
+        : 'Data OKI gagal ditambahkan: ' . $e->getMessage();
+
+    set_flash('error', $pesan);
     redirect('admin/organisasi/tambah_oki.php');
 }

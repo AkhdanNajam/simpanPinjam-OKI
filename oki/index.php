@@ -46,8 +46,8 @@ $tersedia = barang_tersedia((int)$user['org'], 3);
   <?php else: foreach ($tersedia as $b): ?>
    <div class="barang-card">
     <div class="barang-atas">
-     <?php if (!empty($b['foto'])): ?>
-      <img class="barang-foto" src="<?php echo $base . e($b['foto']); ?>" alt="<?php echo e($b['nama']); ?>">
+     <?php if (!empty($b['foto_url'])): ?>
+      <img class="barang-foto" src="<?php echo e($b['foto_url']); ?>" alt="<?php echo e($b['nama']); ?>">
      <?php else: ?>
       <div class="barang-foto placeholder">
        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.2">
@@ -80,7 +80,7 @@ $tersedia = barang_tersedia((int)$user['org'], 3);
    <thead><tr><th>#</th><th>Barang</th><th>Peminjam &rarr; Pemilik</th><th>Tanggal</th><th>Status</th></tr></thead>
    <tbody>
    <?php if (!$terbaru): ?>
-    <tr><td colspan="4">Belum ada peminjaman.</td></tr>
+    <tr><td colspan="5">Belum ada peminjaman.</td></tr>
    <?php else: foreach ($terbaru as $p): ?>
     <tr>
      <td><?php echo (int)$p['id']; ?></td>

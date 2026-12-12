@@ -47,7 +47,7 @@ $data_js = array_map(function ($o) {
         'nama' => (string)$o['nama'],
         'maks' => (int)($o['maks'] ?? 0),   // 0 = tanpa batas
         'kondisi' => str_replace('_', ' ', (string)($o['kondisi'] ?? '')),
-        'foto' => (string)($foto ?: '/simpanPinjam-OKI/assets/img/no-image.png'),
+        'foto' => (string)($foto ?: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='125' height='125' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.5'%3E%3Crect x='3' y='3' width='18' height='18' rx='3'/%3E%3Ccircle cx='8.5' cy='8.5' r='1.5'/%3E%3Cpath d='M3 17l5-5 4 4 3-3 6 6'/%3E%3C/svg%3E"),
     ];
 }, $opsi_barang);
 

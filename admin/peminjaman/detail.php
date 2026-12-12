@@ -24,12 +24,11 @@ $riwayat_status = riwayat_peminjaman($id);
 
 $status = (string)($p['status'] ?? '');
 
-$total_barang = 0;
+$total_barang = count($barang);
 $total_kembali = 0;
 $total_sisa = 0;
 
 foreach ($barang as $i) {
-    $total_barang += (int)$i['jumlah'];
     $total_kembali += (int)$i['sudah_kembali'];
     $total_sisa += (int)$i['sisa_kembali'];
 }
@@ -314,10 +313,10 @@ $posisi = array_search($status, $urutan_status, true);
                 <thead>
                     <tr>
                         <th>No.</th>
+                        <th>Kode</th>
                         <th>Nama Barang</th>
-                        <th>Jumlah</th>
-                        <th>Sudah Kembali</th>
-                        <th>Sisa</th>
+                        <th>Persetujuan</th>
+                        <th>Pengembalian</th>
                         <th>Kondisi Keluar</th>
                         <th>Kondisi Kembali Terakhir</th>
                     </tr>
@@ -332,12 +331,28 @@ $posisi = array_search($status, $urutan_status, true);
                         <?php foreach ($barang as $index => $item): ?>
                             <tr>
                                 <td><?php echo $index + 1; ?></td>
+                                <td><code><?php echo e($item['kode'] ?? '-'); ?></code></td>
                                 <td><?php echo e($item['nama'] ?? '-'); ?></td>
-                                <td><?php echo (int)$item['jumlah']; ?></td>
-                                <td><?php echo (int)$item['sudah_kembali']; ?></td>
-                                <td><?php echo (int)$item['sisa_kembali']; ?></td>
-                                <td><?php echo e($item['kondisi_keluar'] ?: '-'); ?></td>
-                                <td><?php echo e($item['kondisi_terakhir'] ?: '-'); ?></td>
+                                <td>
+                                    <?php echo badge($item['status_persetujuan'] ?? '-'); ?>
+                                    <?php if (!empty($item['alasan_penolakan'])): ?>
+                                        <br><small class="admin-detail-empty"><?php echo e($item['alasan_penolakan']); ?></small>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if (($item['status_persetujuan'] ?? '') !== 'disetujui'): ?>
+                                        -
+                                    <?php elseif ((int)$item['sudah_kembali'] === 1): ?>
+                                        Sudah kembali
+                                        <?php if (!empty($item['waktu_kembali'])): ?>
+                                            <br><small class="admin-detail-empty"><?php echo e($item['waktu_kembali']); ?></small>
+                                        <?php endif; ?>
+                                    <?php else: ?>
+                                        Belum kembali
+                                    <?php endif; ?>
+                                </td>
+                                <td><?php echo e(label_kondisi($item['kondisi_keluar'] ?? null)); ?></td>
+                                <td><?php echo e(label_kondisi($item['kondisi_terakhir'] ?? null)); ?></td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -356,7 +371,6 @@ $posisi = array_search($status, $urutan_status, true);
                         <tr>
                             <th>Waktu</th>
                             <th>Barang</th>
-                            <th>Jumlah Kembali</th>
                             <th>Kondisi</th>
                             <th>Catatan</th>
                             <th>Petugas</th>
@@ -367,11 +381,10 @@ $posisi = array_search($status, $urutan_status, true);
                         <?php foreach ($riwayat_kembali as $r): ?>
                             <tr>
                                 <td><?php echo e($r['waktu']); ?></td>
-                                <td><?php echo e($r['nama']); ?></td>
-                                <td><?php echo (int)$r['jumlah_kembali']; ?></td>
-                                <td><?php echo e($r['kondisi_kembali']); ?></td>
+                                <td><?php echo e($r['nama']); ?> <code><?php echo e($r['kode']); ?></code></td>
+                                <td><?php echo e(label_kondisi($r['kondisi_kembali'])); ?></td>
                                 <td><?php echo e($r['catatan_kerusakan'] ?: '-'); ?></td>
-                                <td><?php echo e($r['petugas']); ?></td>
+                                <td><?php echo e($r['petugas'] ?? '-'); ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>

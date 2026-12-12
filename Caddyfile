@@ -1,0 +1,11 @@
+
+:{$PORT:80} {
+    root * /app
+
+    encode zstd gzip
+
+    @private path /.git/* /.env* /database/* /includes/*.log
+    respond @private 404
+
+    php_server
+}

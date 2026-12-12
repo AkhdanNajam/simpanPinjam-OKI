@@ -13,9 +13,9 @@ if ($aksi === 'profil' && $user['role'] === 'oki') {
     $kontak = trim($_POST['kontak'] ?? '');
     $pengurus = trim($_POST['pengurus'] ?? '');
     $errors = [];
-    if ($nama === '' || mb_strlen($nama) > 150) $errors[] = "Nama organisasi wajib diisi (maksimal 150 karakter).";
+    if ($nama === '' || mb_strlen($nama) > 100) $errors[] = "Nama organisasi wajib diisi (maksimal 100 karakter).";
     if (!in_array($jenis, $JENIS_OKI, true)) $errors[] = "Jenis OKI tidak valid.";
-    if ($pengurus === '' || mb_strlen($pengurus) > 150) $errors[] = "Nama pengurus wajib diisi (maksimal 150 karakter).";
+    if ($pengurus === '' || mb_strlen($pengurus) > 100) $errors[] = "Nama pengurus wajib diisi (maksimal 100 karakter).";
     if ($kontak !== '' && !preg_match('/^[0-9+\-\s]{6,20}$/', $kontak)) $errors[] = "Kontak hanya boleh angka, +, - dan spasi.";
     if (!$errors) {
         $galat = ubah_profil($user['org'], $user['id'], $nama, $jenis, $kontak, $pengurus);
@@ -34,8 +34,8 @@ if ($aksi === 'profil' && $user['role'] === 'oki') {
     if (mb_strlen($baru) < 6) set_flash('error', 'Password baru minimal 6 karakter.');
     elseif ($baru !== $ulang) set_flash('error', 'Konfirmasi password tidak sama.');
     else {
-        $galat = ganti_password($user['id'], $lama, $baru);
-        set_flash($galat ? 'error' : 'success', $galat ?: 'Password berhasil diganti.');
+        $ok = ganti_password($user['id'], $lama, $baru);
+        set_flash($ok ? 'success' : 'error', $ok ? 'Password berhasil diganti.' : 'Password lama tidak sesuai.');
     }
 } else {
     set_flash('error', 'Aksi tidak dikenal.');

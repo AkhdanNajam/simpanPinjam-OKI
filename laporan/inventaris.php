@@ -14,10 +14,11 @@ $rows = inventaris($kat, $orgFilter, $jenis);
 
 $totalUnit = $keluar = $tersedia = $telat = 0; $perKategori = [];
 foreach ($rows as $r) {
-    $totalUnit += $r['total']; $keluar += $r['keluar']; $tersedia += $r['tersedia']; $telat += $r['terlambat'];
-    $x = $perKategori[$r['kategori']] ?? ['jenis' => 0, 'unit' => 0, 'tersedia' => 0];
-    $x['jenis']++; $x['unit'] += $r['total']; $x['tersedia'] += $r['tersedia'];
-    $perKategori[$r['kategori']] = $x;
+    $totalUnit += 1; $keluar += (int)$r['keluar']; $tersedia += (int)$r['tersedia']; $telat += (int)$r['terlambat'];
+    $katNama = $r['kategori'] ?? '-';
+    $x = $perKategori[$katNama] ?? ['jenis' => 0, 'unit' => 0, 'tersedia' => 0];
+    $x['jenis']++; $x['unit'] += 1; $x['tersedia'] += (int)$r['tersedia'];
+    $perKategori[$katNama] = $x;
 }
 ksort($perKategori);
 
@@ -28,12 +29,12 @@ if (get_str('format') === 'csv') {
         $r['jenis'] ?? '-', 
         $r['nama'] ?? '-', 
         $r['kategori'] ?? '-',
-        $r['total'] ?? 0, 
+        1, 
         $r['keluar'] ?? 0, 
         $r['tersedia'] ?? 0, 
-        $r['kondisi'] ?? '-', 
+        label_kondisi($r['kondisi'] ?? null), 
         $r['lokasi'] ?? '-', 
-        $r['terlambat'] ?? '-'
+        (int)($r['terlambat'] ?? 0) > 0 ? 'Terlambat' : 'Aman'
     ];
     kirim_csv('laporan-inventaris-' . date('Y-m-d') . '.csv',
         ['OKI', 'Jenis OKI', 'Barang', 'Kategori', 'Jumlah Total', 'Sedang Dipinjam', 'Tersedia Hari Ini', 'Kondisi', 'Lokasi', 'Pemantauan'], $out);
@@ -119,12 +120,12 @@ $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
                         <?php endif; ?>
 
                         <td><?php echo e($r['nama'] ?? '-'); ?></td>
-                        <td><?php echo e($r['tanggal_pinjam'] ?? '-'); ?></td>
-                        <td><?php echo e($r['tanggal_kembali'] ?? '-'); ?></td>
-                        <td><?php echo e($r['tanggal_kembali_aktual'] ?? '-'); ?></td>
-                        <td><?php echo (int)($r['total'] ?? 0); ?></td>
+                        <td><?php echo tgl_id($r['tanggal_pinjam'] ?? null); ?></td>
+                        <td><?php echo tgl_id($r['tanggal_kembali'] ?? null); ?></td>
+                        <td><?php echo tgl_id($r['tanggal_kembali_aktual'] ?? null); ?></td>
+                        <td>1</td>
                         <td><?php echo (int)($r['keluar'] ?? 0); ?></td>
-                        <td><?php echo e($r['kondisi'] ?? '-'); ?></td>
+                        <td><?php echo e(label_kondisi($r['kondisi'] ?? null)); ?></td>
                         <td>
                             <?php if ((int)$r['terlambat'] > 0): ?>
                                 <span class="badge bg-danger">Terlambat</span>

@@ -43,7 +43,7 @@ $terbaru = peminjaman_terbaru(0, 5);
     <tr><td colspan="5">Belum ada peminjaman.</td></tr>
    <?php else: $no = 1; foreach ($terbaru as $p): ?>
     <tr>
-     <td><a href="<?php echo $base; ?>peminjaman/detail.php?id=<?php echo (int)$p['id']; ?>"><?php echo $no++; ?></a></td>
+     <td><a href="peminjaman/detail.php?id=<?php echo (int)$p['id']; ?>"><?php echo $no++; ?></a></td>
      <td><?php echo e($p['item_teks']); ?></td>
      <td><?php echo e($p['peminjam_nama']); ?></td>
      <td><?php echo e($p['pemilik_nama']); ?></td>

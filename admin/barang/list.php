@@ -58,7 +58,7 @@ $katalog = cari_barang($f, false);   // admin melihat semua barang, termasuk yan
   <thead>
    <tr>
     <th>Nama Barang</th><th>Kategori</th><th>Pemilik</th>
-    <th class="tengah">Tersedia</th><th class="tengah">Maks. hari</th>
+    <th class="tengah">Ketersediaan</th><th class="tengah">Maks. hari</th>
     <th>Kondisi</th><th>Status</th><th>Aksi</th>
    </tr>
   </thead>
@@ -66,7 +66,12 @@ $katalog = cari_barang($f, false);   // admin melihat semua barang, termasuk yan
   <?php if (empty($katalog)): ?>
    <tr><td colspan="8">Tidak ada barang yang cocok.</td></tr>
   <?php else: foreach ($katalog as $b): ?>
-   <?php $aktif = $b['status'] === 'aktif'; $lbl = $aktif ? 'Nonaktifkan' : 'Aktifkan'; ?>
+   <?php
+    $aktif = $b['status'] !== 'nonaktif';
+    $bisa = (int)$b['tersedia'] === 1;
+    $lbl = $aktif ? 'Nonaktifkan' : 'Aktifkan';
+    $ket = $bisa ? 'tersedia' : ($b['status'] === 'tersedia' ? 'terjadwal' : $b['status']);
+   ?>
    <tr>
     <td>
      <?php echo e($b['nama']); ?>
@@ -74,8 +79,8 @@ $katalog = cari_barang($f, false);   // admin melihat semua barang, termasuk yan
     </td>
     <td><?php echo e($b['kategori']); ?></td>
     <td><?php echo e($b['org_nama']); ?></td>
-    <td class="tengah"><?php echo (int)$b['tersedia']; ?> / <?php echo (int)$b['total']; ?></td>
-    <td class="tengah"><?php echo (int)$b['maks']; ?></td>
+    <td class="tengah"><?php echo badge($ket); ?></td>
+    <td class="tengah"><?php echo !empty($b['maks']) ? (int)$b['maks'] : '–'; ?></td>
     <td><?php echo e(ucfirst(str_replace('_', ' ', $b['kondisi']))); ?></td>
     <td><?php echo badge($b['status']); ?></td>
     <td class="kolom-aksi">

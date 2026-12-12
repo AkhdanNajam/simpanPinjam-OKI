@@ -45,7 +45,6 @@ function aksi_oki(string $aksi, int $id, string $label, string $icon, string $ke
 <div class="aksi-grup">
 <?php if ($o['verif'] !== 'terverifikasi') aksi_oki('ok', (int)$o['id'], 'Verifikasi', 'bi-check-circle', 'btn-verif');
 if ($o['verif'] !== 'ditolak') aksi_oki('no', (int)$o['id'], 'Tolak', 'bi-x-circle', 'btn-tolak');
-if ($a) aksi_oki('akun', (int)$o['id'], $a['aktif'] ? 'Nonaktifkan akun' : 'Aktifkan akun', $a['aktif'] ? 'bi-person-slash' : 'bi-person-check', 'btn-nonaktif');
 aksi_oki('hapus', (int)$o['id'], 'Hapus', 'bi-trash', 'btn-hapus', 'Hapus OKI ini beserta akun dan barangnya? Hanya bisa jika belum punya riwayat peminjaman.'); ?>
 </div>
 </td>

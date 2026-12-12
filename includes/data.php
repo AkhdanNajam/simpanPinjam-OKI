@@ -282,12 +282,12 @@ function url_foto_barang(?string $raw): string
 {
     $raw = trim((string)$raw);
     if ($raw === '') {
-        return '/simpanPinjam-OKI/assets/img/no-image.png';
+        return '';
     }
     if (preg_match('#^https?://#i', $raw)) {
         return $raw;
     }
-    return '/' . ltrim($raw, '/');
+    return url(ltrim($raw, '/'));
 }
 
 // Menambah kunci foto_url dari kolom foto_raw (url_foto foto utama).
@@ -369,16 +369,18 @@ function barang_aktif_org(int $org, ?string $hari = null): array {
     $hari = $hari ?: hari_ini();
     $rows = q_all("
         SELECT b.id_barang AS id, b.kode_barang AS kode, b.nama_barang AS nama,
-               b.kondisi, b.maks_hari AS maks, b.status, 1 AS tersedia
+               b.kondisi, b.maks_hari AS maks, b.status,
+               f.id_foto, f.url_foto AS foto_raw, 1 AS tersedia
         FROM barang b
         JOIN organisasi o ON o.id_organisasi = b.id_organisasi
+        " . SQL_FOTO_UTAMA . "
         WHERE b.id_organisasi = :org
           AND b.status = 'tersedia'
           AND o.status_verifikasi = 'terverifikasi'
           AND NOT " . sql_bentrok_param() . "
         ORDER BY b.nama_barang, b.kode_barang
     ", ['org' => $org] + par_bentrok($hari, $hari));
-    return array_map(fn($r) => ints($r, 'id', 'maks', 'tersedia'), $rows);
+    return array_map(fn($r) => lampirkan_foto_url(ints($r, 'id', 'maks', 'tersedia')), $rows);
 }
 
 /* ---------- barang ---------- */
@@ -459,7 +461,7 @@ function get_barang(int $id): ?array {
         JOIN kategori k ON k.id_kategori = b.id_kategori
         " . SQL_FOTO_UTAMA . "
         WHERE b.id_barang = :id", ['id' => $id]);
-    return $r ? lampirkan_foto_url(ints($r, 'maks', 'kat_id')) : null;
+    return $r ? lampirkan_foto_url(ints($r, 'id', 'org', 'maks', 'kat_id')) : null;
 }
 // Tambah satu unit barang. $foto_url (opsional) disimpan sebagai foto utama. Kode duplikat -> PDOException 23505.
 function tambah_barang(int $org, int $kategori, string $kode, string $nama, string $pj_nama, string $pj_telp,
@@ -738,13 +740,16 @@ function peminjaman_terbaru(int $id_org = 0, int $limit = 5): array {
 
 /* ---------- laporan ---------- */
 // $bulan = YYYY-MM (tanggal pengajuan). Filter kosong/0 berarti semua.
-function laporan_peminjaman($bulan, $org_id, $status, $pemilik_id) {
+function laporan_peminjaman($bulan, $org_id, $jenis_peminjam, $kategori_id) {
     $sql = SQL_PINJAM . " WHERE 1=1";
     $params = [];
-    if (!empty($bulan))                         { $sql .= " AND to_char(p.tgl_pengajuan AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM') = :bulan"; $params['bulan'] = $bulan; }
-    if (!empty($org_id) && $org_id > 0)         { $sql .= " AND u.id_organisasi = :org_id"; $params['org_id'] = $org_id; }
-    if (!empty($status))                        { $sql .= " AND p.status = :status"; $params['status'] = $status; }
-    if (!empty($pemilik_id) && $pemilik_id > 0) { $sql .= " AND p.id_organisasi_pemilik = :pemilik_id"; $params['pemilik_id'] = $pemilik_id; }
+    if (!empty($bulan))                              { $sql .= " AND to_char(p.tgl_pengajuan AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM') = :bulan"; $params['bulan'] = $bulan; }
+    if (!empty($org_id) && (int)$org_id > 0)         { $sql .= " AND (u.id_organisasi = :org_peminjam OR p.id_organisasi_pemilik = :org_pemilik)"; $params['org_peminjam'] = (int)$org_id; $params['org_pemilik'] = (int)$org_id; }
+    if (!empty($jenis_peminjam))                     { $sql .= " AND po.jenis_oki = :jenis_oki"; $params['jenis_oki'] = $jenis_peminjam; }
+    if (!empty($kategori_id) && (int)$kategori_id > 0) {
+        $sql .= " AND EXISTS (SELECT 1 FROM detail_peminjaman dp JOIN barang b ON b.id_barang = dp.id_barang WHERE dp.id_peminjaman = p.id_peminjaman AND b.id_kategori = :kat_id)";
+        $params['kat_id'] = (int)$kategori_id;
+    }
     return q_all($sql . " ORDER BY p.tgl_pinjam DESC, p.id_peminjaman DESC", $params);
 }
 // Inventaris per unit (bukan stok). keluar/tersedia/terlambat bernilai 0 atau 1.
@@ -815,9 +820,10 @@ function get_peminjaman($id) {
 // Satu baris per unit dalam peminjaman, lengkap dengan keputusan persetujuan dan data pengembaliannya.
 // sudah_kembali / sisa_kembali bernilai 0 atau 1.
 function item_peminjaman($pid): array {
-    return q_all("
+    $rows = q_all("
         SELECT dp.id_detail, b.id_barang, b.kode_barang AS kode, b.nama_barang AS nama,
                b.kondisi AS kondisi_barang,
+               f.id_foto, f.url_foto AS foto_raw,
                dp.status_persetujuan, dp.alasan_penolakan, dp.kondisi_keluar, dp.catatan,
                dk.kondisi_kembali, dk.catatan_kerusakan,
                to_char(pg.tgl_pengembalian AT TIME ZONE 'Asia/Jakarta', 'DD/MM/YYYY HH24:MI') AS waktu_kembali,
@@ -826,11 +832,13 @@ function item_peminjaman($pid): array {
                COALESCE(dk.kondisi_kembali, dp.kondisi_keluar) AS kondisi_terakhir
         FROM detail_peminjaman dp
         JOIN barang b ON b.id_barang = dp.id_barang
+        " . SQL_FOTO_UTAMA . "
         LEFT JOIN detail_pengembalian dk ON dk.id_detail = dp.id_detail
         LEFT JOIN pengembalian pg ON pg.id_pengembalian = dk.id_pengembalian
         WHERE dp.id_peminjaman = :pid
         ORDER BY b.nama_barang, b.kode_barang
     ", ['pid' => $pid]);
+    return array_map('lampirkan_foto_url', $rows);
 }
 function riwayat_peminjaman($pid): array {
     return q_all("SELECT to_char(l.created_at AT TIME ZONE 'Asia/Jakarta', 'DD/MM/YYYY HH24:MI') AS waktu,
@@ -1317,19 +1325,21 @@ function detail_peminjaman_items(int $id_peminjaman): array {
     $rows = q_all("
         SELECT dp.id_detail, dp.id_peminjaman, dp.id_barang,
                dp.status_persetujuan, dp.alasan_penolakan,
-               dp.kondisi_keluar, dp.status_pengembalian, dp.kondisi_kembali,
+               dp.kondisi_keluar, dk.kondisi_kembali, dk.catatan_kerusakan,
+               (dk.id_detail_pengembalian IS NOT NULL)::int AS sudah_kembali,
                b.kode_barang AS kode, b.nama_barang AS nama,
                b.kondisi, b.maks_hari AS maks, b.lokasi,
                f.id_foto, f.url_foto AS foto_raw
         FROM detail_peminjaman dp
         JOIN barang b ON b.id_barang = dp.id_barang
         " . SQL_FOTO_UTAMA . "
+        LEFT JOIN detail_pengembalian dk ON dk.id_detail = dp.id_detail
         WHERE dp.id_peminjaman = :id
         ORDER BY b.nama_barang, b.kode_barang, dp.id_detail
     ", ['id' => $id_peminjaman]);
 
     return array_map(function ($r) {
-        $r = ints($r, 'id_detail', 'id_peminjaman', 'id_barang', 'maks', 'id_foto');
+        $r = ints($r, 'id_detail', 'id_peminjaman', 'id_barang', 'maks', 'id_foto', 'sudah_kembali');
         $r['foto_url'] = url_foto_barang($r['foto_raw'] ?? null);
         return $r;
     }, $rows);

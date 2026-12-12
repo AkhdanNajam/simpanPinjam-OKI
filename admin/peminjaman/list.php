@@ -211,7 +211,7 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void {
 
         <?php if ($cari !== '' || $status !== ''): ?>
 
-            <a href="<?php echo BASE_URL; ?>/admin/peminjaman/list.php">
+            <a href="list.php" class="btn">
                 Reset
             </a>
 

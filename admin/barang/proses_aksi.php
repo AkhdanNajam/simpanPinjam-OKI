@@ -14,8 +14,8 @@ if (!get_barang($id)) {
 }
 
 if ($aksi === 'toggle') {
-    toggle_barang($id);
-    set_flash('success', 'Status barang diperbarui.');
+    $galat = toggle_barang($id);
+    set_flash($galat ? 'error' : 'success', $galat ?: 'Status barang diperbarui.');
 } else {
     set_flash('error', 'Aksi tidak dikenal.');
 }
