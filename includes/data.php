@@ -120,6 +120,7 @@ function sql_bentrok(string $awal, string $akhir, string $kecuali = '0', string 
               SELECT 1 FROM detail_pengembalian drx WHERE drx.id_detail = dpx.id_detail
           )
           AND px.id_peminjaman <> $kecuali
+          AND px.status IN ('disetujui', 'dipinjam')
           AND px.tgl_pinjam <= $akhir
           AND (
               (px.status = 'disetujui' AND px.tgl_kembali >= $awal)
@@ -127,6 +128,7 @@ function sql_bentrok(string $awal, string $akhir, string $kecuali = '0', string 
           )
     )";
 }
+
 // Versi berparameter: butuh parameter :awal, :akhir, :kec (lihat par_bentrok).
 function sql_bentrok_param(): string {
     return sql_bentrok('CAST(:awal AS date)', 'CAST(:akhir AS date)', 'CAST(:kec AS integer)');

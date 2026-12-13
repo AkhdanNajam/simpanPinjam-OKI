@@ -22,7 +22,10 @@ if (!$b || !in_array($b['status'], ['tersedia', 'dipinjam'], true) || $b['org'] 
 - Pengecekan final per rentang tanggal tetap dilakukan di kalender dan saat pengajuan dikirim.
  */
 $hari_ini = hari_ini();
-$opsi_barang = barang_aktif_org((int)$b['org'], $hari_ini);
+$opsi_barang = array_values(array_filter(
+    cari_barang(['kecuali_org' => 0], true),
+    fn($r) => (int)$r['org'] === (int)$b['org'] && in_array($r['status'] ?? '', ['tersedia', 'dipinjam'], true)
+));
 
 $ada_b = false;
 foreach ($opsi_barang as $o) {
