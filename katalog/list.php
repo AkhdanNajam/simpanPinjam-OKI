@@ -104,18 +104,21 @@ $colspanKosong = $admin ? 8 : 7;
     $ket = $bisa ? 'tersedia' : ($b['status'] === 'tersedia' ? 'terjadwal' : $b['status']);
    ?>
    <tr>
-    <td data-label="Kode"><code><?php echo e($b['kode']); ?></code></td>
+    <td data-label="Kode"><span class="nilai-katalog"><code><?php echo e($b['kode']); ?></code></span></td>
     <td data-label="Nama Barang">
+     <span class="nilai-katalog">
      <?php echo e($b['nama']); ?>
      <?php if (!empty($b['deskripsi'])): ?><small class="catatan"><?php echo e($b['deskripsi']); ?></small><?php endif; ?>
      <!-- <?php if (!empty($b['lokasi'])): ?><small class="catatan">Lokasi: <?php echo e($b['lokasi']); ?></small><?php endif; ?> -->
+     </span>
     </td>
-    <td data-label="Pemilik"><?php echo e($b['org_nama']); ?></td>
-    <td data-label="Ketersediaan" class="tengah"><?php echo badge($ket); ?></td>
-    <td data-label="Maks. hari" class="tengah"><?php echo !empty($b['maks']) ? (int)$b['maks'] : '–'; ?></td>
-    <td data-label="Kondisi"><?php echo e(ucfirst(str_replace('_', ' ', $b['kondisi']))); ?></td>
-    <?php if ($admin): ?><td data-label="Status"><?php echo badge($b['status']); ?></td><?php endif; ?>
+    <td data-label="Pemilik"><span class="nilai-katalog"><?php echo e($b['org_nama']); ?></span></td>
+    <td data-label="Ketersediaan" class="tengah"><span class="nilai-katalog"><?php echo badge($ket); ?></span></td>
+    <td data-label="Maks. hari" class="tengah"><span class="nilai-katalog"><?php echo !empty($b['maks']) ? (int)$b['maks'] : '–'; ?></span></td>
+    <td data-label="Kondisi"><span class="nilai-katalog"><?php echo e(ucfirst(str_replace('_', ' ', $b['kondisi']))); ?></span></td>
+    <?php if ($admin): ?><td data-label="Status"><span class="nilai-katalog"><?php echo badge($b['status']); ?></span></td><?php endif; ?>
     <td data-label="Aksi" class="kolom-aksi tengah">
+     <div class="nilai-katalog">
      <div class="menu-titik">
       <button type="button" class="btn-titik" title="Aksi" aria-label="Aksi untuk <?php echo e($b['nama']); ?>" aria-haspopup="true" aria-expanded="false"><i class="bi bi-three-dots-vertical"></i></button>
 
@@ -136,6 +139,7 @@ $colspanKosong = $admin ? 8 : 7;
         </form>
        <?php endif; ?>
       </div>
+     </div>
      </div>
     </td>
    </tr>

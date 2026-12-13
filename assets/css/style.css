@@ -649,11 +649,11 @@ a.btn-icon { text-decoration: none; }
   }
   .tabel-katalog tbody td {
     display: grid;
-    grid-template-columns: minmax(7rem, 38%) minmax(0, 1fr);
+    grid-template-columns: minmax(6rem, 7.5rem) minmax(0, 1fr);
     gap: .5rem;
     padding: .35rem 0;
     border-bottom: 0;
-    text-align: left;
+    text-align: left !important;
     overflow-wrap: anywhere;
   }
   .tabel-katalog tbody td[data-label]::before {
@@ -662,6 +662,7 @@ a.btn-icon { text-decoration: none; }
     font-size: .82rem;
     font-weight: 700;
   }
+  .tabel-katalog tbody td > .nilai-katalog { display: block; min-width: 0; }
   .tabel-katalog tbody td code { white-space: normal !important; overflow-wrap: anywhere; }
   .tabel-katalog tbody tr.baris-kosong td { display: block; }
 }
