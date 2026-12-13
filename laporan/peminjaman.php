@@ -42,7 +42,10 @@ $qs = http_build_query(['bulan' => $bulan, 'jenis' => $jenis, 'kategori' => $kat
 ?>
  <section>
  <h2>Laporan Riwayat Peminjaman Bulanan</h2>
- <p class="no-print tab-laporan"><strong>Riwayat Peminjaman</strong> | <a href="inventaris.php">Ringkasan Inventaris Aktif</a></p>
+ <div class="no-print tab-laporan" role="tablist" aria-label="Jenis Laporan">
+  <a href="peminjaman.php" class="aktif" aria-current="page"><i class="bi bi-clock-history"></i> Riwayat Peminjaman</a>
+  <a href="inventaris.php"><i class="bi bi-box-seam"></i> Ringkasan Inventaris Aktif</a>
+ </div>
  <form method="get" action="peminjaman.php" class="filter-bar no-print">
  <div><label for="bulan">Bulan</label><input type="month" id="bulan" name="bulan" value="<?php echo e($bulan); ?>"></div>
  <?php if ($admin): ?>

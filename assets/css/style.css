@@ -131,7 +131,44 @@ tbody tr:hover { background: #f8f9fc; }
 .filter-bar label { margin-top: 0; font-size: .82rem; }
 .filter-bar .filter-cek, .filter-bar .filter-aksi { flex: 0 0 auto; min-width: 0; }
 .filter-bar .filter-cek input { width: auto; margin: 0 .25rem 0 0; }
-.tab-laporan { margin: 0 0 .75rem; }
+.tab-laporan {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  padding: .3rem;
+  margin: .25rem 0 1.1rem;
+  background: var(--kertas);
+  border: 1px solid var(--garis);
+  border-radius: 10px;
+}
+.tab-laporan a {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .5rem 1rem;
+  border-radius: 7px;
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--tinta-2);
+  background: transparent;
+  text-decoration: none;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.tab-laporan a:hover {
+  background: rgba(31, 58, 138, .08);
+  color: var(--biru-tua);
+  text-decoration: none;
+}
+.tab-laporan a.aktif {
+  background: var(--biru);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(19, 36, 94, .22);
+  cursor: default;
+}
+.tab-laporan a.aktif:hover {
+  background: var(--biru);
+  color: #fff;
+}
 .dua-kolom { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
 
 /* ===== Kalender ketersediaan ===== */

@@ -82,16 +82,16 @@ $notifLabel = 'Notifikasi' . ($jumlahNotif ? ' <span class="pill">' . (int)$juml
     <?php else: ?>
         <?php echo nav_link($base, $user['role'] === 'admin' ? 'admin/index.php' : 'oki/index.php', 'Dashboard'); ?>
         <?php if ($user['role'] === 'admin'): ?>
-            <?php echo nav_link($base, 'admin/organisasi/list.php', 'Daftar OKI'); ?>
-            <?php echo nav_link($base, 'admin/barang/list.php', 'Daftar Barang'); ?>
-            <?php echo nav_link($base, 'admin/peminjaman/list.php', 'Daftar Peminjaman'); ?>
-            <?php echo nav_link($base, 'admin/kategori/list.php', 'Kategori'); ?>
+            <?php echo nav_link($base, 'admin/organisasi/list.php', 'Daftar OKI', ['admin/organisasi']); ?>
+            <?php echo nav_link($base, 'admin/barang/list.php', 'Daftar Barang', ['admin/barang']); ?>
+            <?php echo nav_link($base, 'admin/peminjaman/list.php', 'Daftar Peminjaman', ['admin/peminjaman']); ?>
+            <?php echo nav_link($base, 'admin/kategori/list.php', 'Kategori', ['admin/kategori']); ?>
         <?php elseif ($user['role'] === 'oki'): ?>
             <?php echo nav_link($base, 'oki/peminjaman/list.php', 'Daftar Peminjaman', ['peminjaman/']); ?>
-            <?php echo nav_link($base, 'oki/barang/saya.php', 'Barang Saya'); ?>
+            <?php echo nav_link($base, 'oki/barang/saya.php', 'Barang Saya', ['oki/barang']); ?>
         <?php endif; ?>
         <?php echo nav_link($base, 'katalog/list.php', 'Katalog Barang', ['katalog/']); ?>
-        <?php echo nav_link($base, 'laporan/peminjaman.php', 'Laporan'); ?>
+        <?php echo nav_link($base, 'laporan/peminjaman.php', 'Laporan', ['laporan/']); ?>
         <?php echo nav_link($base, 'notifikasi.php', $notifLabel); ?>
         <?php echo nav_link($base, 'profil.php', 'Profil'); ?>
     <?php endif; ?>

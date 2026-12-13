@@ -81,7 +81,10 @@ $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
 </style>
 <section>
  <h2>Laporan Ringkasan Inventaris Aktif</h2>
- <p class="no-print tab-laporan"><a href="peminjaman.php">Riwayat Peminjaman</a> | <strong>Ringkasan Inventaris Aktif</strong></p>
+ <div class="no-print tab-laporan" role="tablist" aria-label="Jenis Laporan">
+  <a href="peminjaman.php"><i class="bi bi-clock-history"></i> Riwayat Peminjaman</a>
+  <a href="inventaris.php" class="aktif" aria-current="page"><i class="bi bi-box-seam"></i> Ringkasan Inventaris Aktif</a>
+ </div>
  <form method="get" action="inventaris.php" class="filter-bar no-print">
  <?php if ($admin): ?>
  <div><label for="jenis">Jenis OKI pemilik</label>
