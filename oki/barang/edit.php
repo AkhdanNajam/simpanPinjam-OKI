@@ -119,10 +119,10 @@ $v = fn(string $k, $default) => $old[$k] ?? $default;
                  style="width:200px;height:150px;object-fit:cover;border-radius:8px;">
         </div>
 
-        <button type="submit">Simpan Perubahan</button>
-        <button type="button" onclick="history.back()" style="background-color: #b91c1c; color: #ffffff; border: none; padding: 8px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='#991b1b'" onmouseout="this.style.backgroundColor='#b91c1c'">
-        Batal
-        </button>
+        <div class="edit-aksi" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1.25rem;">
+            <button type="submit" style="margin: 0; min-height: 42px; flex: 1 1 160px;">Simpan Perubahan</button>
+            <a href="saya.php" class="btn btn-hapus" style="margin: 0; min-height: 42px; flex: 1 1 120px; display: inline-flex; align-items: center; justify-content: center; text-align: center;">Batal</a>
+        </div>
     </form>
 </section>
 

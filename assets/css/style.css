@@ -683,7 +683,9 @@ a.btn-icon { text-decoration: none; }
   .filter-bar input,
   .filter-bar select { min-width: 0; }
 
-  .table-responsive:has(.tabel-katalog) { overflow: visible; }
+  .table-responsive:has(.tabel-katalog),
+  .table-responsive:has(.tabel-laporan),
+  .table-responsive:has(.tabel-barang) { overflow: visible; }
   .tabel-katalog,
   .tabel-katalog tbody,
   .tabel-katalog tbody tr,
@@ -1012,17 +1014,130 @@ a.btn-icon { text-decoration: none; }
 .pjd .pjd-alasan input { font-size: .95rem; font-weight: 400; }
 
 /* ===== Penyesuaian Responsif Layar HP ===== */
-.table-responsive > table:not(.tabel-katalog):not(.kalender) { min-width: 500px; }
+.table-responsive > table:not(.tabel-katalog):not(.kalender):not(.tabel-ringkas):not(.tabel-laporan) { min-width: 500px; }
+.table-responsive > table.tabel-rekap-kat { min-width: 440px; }
 .table-responsive > table.tabel-moderasi { min-width: 680px; }
 .table-responsive > table.tabel-barang { min-width: 760px; }
-.section-head { gap: 10px; flex-wrap: wrap; }
-.section-head .lihat-semua { white-space: nowrap; flex-shrink: 0; }
+.tabel-ringkas th:last-child,
+.tabel-ringkas td:last-child { text-align: right; width: 90px; }
+
+/* Tombol filter halaman laporan (Desktop & Mobile) */
+.filter-laporan .filter-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.filter-laporan .filter-aksi button,
+.filter-laporan .filter-aksi .btn {
+  min-height: 40px;
+  margin: 0;
+  padding: .48rem .9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  font-size: .88rem;
+  line-height: 1.2;
+}
+
+@media screen and (max-width: 700px) {
+  /* Tata letak filter laporan di layar tablet kecil & HP */
+  .filter-bar.filter-laporan > div:first-child { grid-column: auto; }
+  .filter-bar.filter-laporan > div:not(.filter-aksi):nth-last-child(2):nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .filter-bar.filter-laporan .filter-aksi {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .5rem;
+    width: 100%;
+    margin-top: .15rem;
+  }
+  .filter-bar.filter-laporan .filter-aksi button[type="submit"] {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  /* Tabel rincian laporan menjadi kartu rapi di layar HP (tetap tabel saat dicetak) */
+  .tabel-laporan { table-layout: auto; min-width: 0 !important; }
+  .tabel-laporan,
+  .tabel-laporan tbody,
+  .tabel-laporan tbody tr,
+  .tabel-laporan tbody td { display: block; }
+  .tabel-laporan thead { display: none; }
+  .tabel-laporan tbody tr:not(.baris-kosong) {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: .85rem;
+    padding: .9rem 1rem;
+    border: 1px solid #d8e0ec;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+  }
+  .tabel-laporan tbody td {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: .5rem;
+    padding: .34rem 0;
+    border-bottom: 0;
+    border-top: 1px dashed #eef2f7;
+    text-align: left !important;
+    overflow-wrap: anywhere;
+  }
+  .tabel-laporan tbody td[data-label]::before {
+    content: attr(data-label);
+    color: var(--tinta-2);
+    font-size: .8rem;
+    font-weight: 700;
+  }
+  .tabel-laporan tbody td[data-label="#"] {
+    display: none;
+  }
+  .tabel-laporan tbody td[data-label="Barang"] {
+    order: -3;
+    display: block;
+    padding: 0 0 .5rem;
+    margin-bottom: .1rem;
+    border-top: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--biru-tua);
+    line-height: 1.35;
+  }
+  .tabel-laporan tbody td[data-label="Barang"]::before {
+    display: none;
+  }
+  .tabel-laporan tbody td[data-label="Barang"] small {
+    display: inline-block;
+    font-size: .8rem;
+    font-weight: 500;
+    color: var(--tinta-2);
+    margin-top: .15rem;
+  }
+  .tabel-laporan tbody td[data-label="Kode"] { order: -2; }
+  .tabel-laporan tbody td[data-label="Status"],
+  .tabel-laporan tbody td[data-label="Pemantauan"] { order: -1; }
+  .tabel-laporan tbody tr.baris-kosong td {
+    display: block;
+    border-top: 0;
+    padding: 1rem 0;
+    text-align: center !important;
+    color: var(--tinta-2);
+  }
+}
 
 @media (max-width: 600px) {
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-grid > .stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .stat { padding: .85rem .9rem; }
   .stat strong { font-size: 1.55rem; }
   .stat span { font-size: .78rem; line-height: 1.35; display: block; }
+
+  .dua-kolom { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 
   .dash-admin .stat { flex-direction: column; align-items: flex-start; gap: .2rem; padding: .85rem .95rem; }
   .dash-admin .stat strong { font-size: 1.7rem; line-height: 1.1; }
@@ -1035,8 +1150,8 @@ a.btn-icon { text-decoration: none; }
   form.inline.form-tambah input[type="text"] { flex: 1 1 180px; width: auto; min-width: 0; }
   form.inline.form-tambah button { flex: 1 1 auto; }
 
-  .tab-laporan { display: flex; width: 100%; }
-  .tab-laporan a { flex: 1 1 100%; justify-content: center; text-align: center; }
+  .tab-laporan { display: grid; grid-template-columns: 1fr; width: 100%; }
+  .tab-laporan a { width: 100%; justify-content: center; text-align: center; }
 
   .pj-ringkas { width: 100%; justify-content: space-around; background: var(--kertas); border: 1px solid var(--garis); border-radius: 8px; padding: .65rem .85rem; }
   .pj-ringkas div { text-align: center; }
@@ -1047,4 +1162,13 @@ a.btn-icon { text-decoration: none; }
 
   table.kalender td { height: 50px; padding: .15rem; font-size: .82rem; }
   table.kalender td .sisa { font-size: .64rem; }
+}
+
+@media screen and (max-width: 480px) {
+  .filter-bar.filter-laporan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .filter-bar.filter-laporan > div:not(.filter-aksi) {
+    grid-column: 1 / -1;
+  }
 }

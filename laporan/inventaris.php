@@ -85,7 +85,7 @@ $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
   <a href="peminjaman.php"><i class="bi bi-clock-history"></i> Riwayat Peminjaman</a>
   <a href="inventaris.php" class="aktif" aria-current="page"><i class="bi bi-box-seam"></i> Ringkasan Inventaris Aktif</a>
  </div>
- <form method="get" action="inventaris.php" class="filter-bar no-print">
+ <form method="get" action="inventaris.php" class="filter-bar filter-laporan no-print">
  <?php if ($admin): ?>
  <div><label for="jenis">Jenis OKI pemilik</label>
  <select id="jenis" name="jenis"><option value="">Semua</option>
@@ -96,9 +96,11 @@ $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
  <select id="kategori" name="kategori"><option value="0">Semua</option>
  <?php foreach (daftar_kategori() as $k): ?><option value="<?php echo (int)$k['id']; ?>" <?php echo $kat === (int)$k['id'] ? 'selected' : ''; ?>><?php echo e($k['nama']); ?></option><?php endforeach; ?>
  </select></div>
- <div class="filter-aksi"><button type="submit">Tampilkan</button>
- <a class="btn" href="inventaris.php?<?php echo e($qs); ?>&amp;format=csv">Unduh CSV</a>
- <button type="button" onclick="window.print()">Cetak</button></div>
+ <div class="filter-aksi">
+  <button type="submit"><i class="bi bi-funnel"></i> Tampilkan</button>
+  <a class="btn btn-outline" href="inventaris.php?<?php echo e($qs); ?>&amp;format=csv"><i class="bi bi-download"></i> Unduh CSV</a>
+  <button type="button" class="btn-outline" onclick="window.print()"><i class="bi bi-printer"></i> Cetak</button>
+ </div>
  </form>
 
  <p><strong>Per tanggal <?php echo date('d/m/Y'); ?></strong><?php if (!$admin): ?> &middot; barang aktif milik OKI Anda<?php endif; ?></p>
@@ -111,16 +113,18 @@ $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
  </div>
 
  <h3>Rekap per kategori</h3>
- <table><thead><tr><th>Kategori</th><th>Jenis barang</th><th>Total unit</th><th>Sedang dipinjam</th><th>Tersedia hari ini</th></tr></thead><tbody>
+ <div class="table-responsive">
+ <table class="tabel-rekap-kat"><thead><tr><th>Kategori</th><th>Jenis barang</th><th>Total unit</th><th>Sedang dipinjam</th><th>Tersedia hari ini</th></tr></thead><tbody>
  <?php if (!$perKategori): ?><tr><td colspan="5">-</td></tr><?php endif; ?>
  <?php foreach ($perKategori as $k => $x): ?>
  <tr><td><?php echo e($k); ?></td><td><?php echo (int)$x['jenis']; ?></td><td><?php echo (int)$x['unit']; ?></td><td><?php echo (int)$x['dipinjam']; ?></td><td><?php echo (int)$x['tersedia']; ?></td></tr>
  <?php endforeach; ?>
  </tbody></table>
+ </div>
 
  <h3>Rincian Unit &amp; Peminjaman Terakhir</h3>
  <div class="table-responsive">
-    <table>
+    <table class="tabel-laporan">
         <thead>
             <tr>
                 <th>#</th>
@@ -140,7 +144,7 @@ $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
         </thead>
         <tbody>
             <?php if (!$rows): ?>
-                <tr>
+                <tr class="baris-kosong">
                     <td colspan="<?php echo $admin ? 11 : 9; ?>">
                         Tidak ada barang aktif.
                     </td>
@@ -148,24 +152,24 @@ $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
             <?php else: ?>
                 <?php foreach ($rows as $i => $r): ?>
                     <tr>
-                        <td><?php echo $i + 1; ?></td>
+                        <td data-label="#"><?php echo $i + 1; ?></td>
 
                         <?php if ($admin): ?>
-                            <td><?php echo e($r['org_nama'] ?? '-'); ?></td>
-                            <td><?php echo e($r['jenis'] ?? '-'); ?></td>
+                            <td data-label="OKI"><span><?php echo e($r['org_nama'] ?? '-'); ?></span></td>
+                            <td data-label="Jenis OKI"><span><?php echo e($r['jenis'] ?? '-'); ?></span></td>
                         <?php endif; ?>
 
-                        <td><code><?php echo e($r['kode'] ?? '-'); ?></code></td>
-                        <td>
-                            <?php echo e($r['nama'] ?? '-'); ?>
+                        <td data-label="Kode"><span><code><?php echo e($r['kode'] ?? '-'); ?></code></span></td>
+                        <td data-label="Barang">
+                            <span><?php echo e($r['nama'] ?? '-'); ?></span>
                             <?php if (!empty($r['kategori'])): ?><br><small class="catatan"><?php echo e($r['kategori']); ?></small><?php endif; ?>
                         </td>
-                        <td><?php echo e(label_kondisi($r['kondisi'] ?? null)); ?></td>
-                        <td><?php echo e($r['peminjam_nama'] ?: '-'); ?></td>
-                        <td><?php echo tgl_id($r['tanggal_pinjam'] ?? null); ?></td>
-                        <td><?php echo tgl_id($r['tanggal_kembali'] ?? null); ?></td>
-                        <td><?php echo tgl_id($r['tanggal_kembali_aktual'] ?? null); ?></td>
-                        <td><?php echo badge($r['pantau']); ?></td>
+                        <td data-label="Kondisi"><span><?php echo e(label_kondisi($r['kondisi'] ?? null)); ?></span></td>
+                        <td data-label="Peminjam"><span><?php echo e($r['peminjam_nama'] ?: '-'); ?></span></td>
+                        <td data-label="Tgl Pinjam"><span><?php echo tgl_id($r['tanggal_pinjam'] ?? null); ?></span></td>
+                        <td data-label="Rencana Kembali"><span><?php echo tgl_id($r['tanggal_kembali'] ?? null); ?></span></td>
+                        <td data-label="Aktual Kembali"><span><?php echo tgl_id($r['tanggal_kembali_aktual'] ?? null); ?></span></td>
+                        <td data-label="Pemantauan"><span><?php echo badge($r['pantau']); ?></span></td>
                     </tr>
                 <?php endforeach; ?>
             <?php endif; ?>
