@@ -80,12 +80,6 @@ function transaksi(callable $fn): ?string {
         }
     }
 
-    // Paksa reset sesi transaksi jika ada status transaksi menggantung di PostgreSQL
-    try {
-        $pdo->exec('ROLLBACK');
-    } catch (Throwable $ignore) {
-    }
-
     $pdo->beginTransaction();
     try {
         $galat = $fn();

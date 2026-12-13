@@ -88,6 +88,8 @@ function db(): PDO
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_PERSISTENT         => $persistent,
+        // Wajib aktif pada pooler transaksi (PgBouncer / Neon -pooler) agar tidak mengirim DEALLOCATE di tengah transaksi
+        PDO::ATTR_EMULATE_PREPARES   => true,
     ];
 
     try {
