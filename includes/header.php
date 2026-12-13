@@ -76,9 +76,9 @@ $notifLabel = 'Notifikasi' . ($jumlahNotif ? ' <span class="pill">' . (int)$juml
   <nav>
    <ul>
     <?php if (!$user): ?>
-         <li>
-       
-    </li>
+        <?php echo nav_link($base, 'pengunjung/index.php', 'Beranda'); ?>
+        <?php echo nav_link($base, 'katalog/list.php', 'Katalog Barang', ['katalog/']); ?>
+        <?php echo nav_link($base, 'login.php', 'Login'); ?>
     <?php else: ?>
         <?php echo nav_link($base, $user['role'] === 'admin' ? 'admin/index.php' : 'oki/index.php', 'Dashboard'); ?>
         <?php if ($user['role'] === 'admin'): ?>

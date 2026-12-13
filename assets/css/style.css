@@ -449,11 +449,19 @@ nav ul li a.aktif {
     .detail-card {
         grid-template-columns: 1fr;
         margin-left: 0;
-        padding: 20px;
+        padding: 18px;
+        gap: 16px;
     }
 
     .detail-photo {
-        margin: 0 auto 10px;
+        margin: 0 auto 6px;
+    }
+
+    .detail-action .btn {
+        width: 100%;
+        text-align: center;
+        padding: .7rem 1rem;
+        font-size: .9rem;
     }
 }
 td.kolom-aksi { vertical-align: middle; }

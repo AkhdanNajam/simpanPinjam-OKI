@@ -173,6 +173,169 @@ $colspanKosong = $admin ? 8 : 7;
 .menu-titik-list a:hover,
 .menu-titik-list button:hover { background: #f1f5f9; }
 .tabel-katalog td code { white-space: nowrap; }
+
+@media (max-width: 700px) {
+    /* Filter katalog rapi di layar HP */
+    .filter-bar .filter-cek {
+        order: 6;
+        height: auto;
+        padding: .15rem 0;
+    }
+    .filter-bar .filter-aksi {
+        order: 7;
+        grid-column: 1 / -1;
+        display: flex;
+        width: 100%;
+        gap: .5rem;
+    }
+    .filter-bar .btn-cari {
+        flex: 1;
+        width: auto;
+        height: 42px;
+        gap: 6px;
+        padding: 0 1rem;
+        font-size: .92rem;
+        font-weight: 600;
+    }
+    .filter-bar .btn-cari::after {
+        content: "Cari Barang";
+        font-size: .9rem;
+    }
+    .filter-bar .btn-reset {
+        flex: 0 0 44px;
+        width: 44px;
+        height: 42px;
+    }
+
+    /* Kartu barang mobile */
+    .tabel-katalog colgroup { display: none; }
+    .tabel-katalog tbody tr:not(.baris-kosong) {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: .9rem;
+        padding: .95rem 1rem;
+        border: 1px solid #d8e0ec;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+    }
+    .tabel-katalog tbody td {
+        grid-template-columns: 6.8rem minmax(0, 1fr);
+        align-items: center;
+        padding: .35rem 0;
+        border-top: 1px dashed #eef2f7;
+    }
+    /* Judul nama barang ditaruh paling atas kartu */
+    .tabel-katalog tbody td[data-label="Nama Barang"] {
+        order: -2;
+        display: block;
+        padding: 0 0 .5rem;
+        margin-bottom: .15rem;
+        border-top: 0;
+    }
+    .tabel-katalog tbody td[data-label="Nama Barang"]::before {
+        display: none;
+    }
+    .tabel-katalog tbody td[data-label="Nama Barang"] > .nilai-katalog {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--biru-tua);
+        line-height: 1.35;
+    }
+    .tabel-katalog tbody td[data-label="Nama Barang"] small.catatan {
+        font-size: .83rem;
+        font-weight: 400;
+        color: var(--tinta-2);
+        margin-top: .2rem;
+    }
+    .tabel-katalog tbody td[data-label="Kode"] {
+        order: -1;
+    }
+    .tabel-katalog tbody tr.baris-kosong td {
+        display: block;
+        border-top: 0;
+        padding: 1rem 0;
+        text-align: center !important;
+        color: var(--tinta-2);
+    }
+
+    /* Tombol aksi langsung tampil rapi di bagian bawah kartu (tanpa perlu klik titik tiga) */
+    .tabel-katalog tbody td.kolom-aksi {
+        order: 10;
+        display: block;
+        padding: .65rem 0 0;
+        margin-top: .35rem;
+        border-top: 1px solid var(--garis);
+    }
+    .tabel-katalog tbody td.kolom-aksi::before {
+        display: none;
+    }
+    .tabel-katalog .menu-titik {
+        display: block;
+        width: 100%;
+    }
+    .tabel-katalog .btn-titik {
+        display: none !important;
+    }
+    .tabel-katalog .menu-titik-list,
+    .tabel-katalog .menu-titik-list[hidden] {
+        display: flex !important;
+        position: static !important;
+        top: auto !important;
+        left: auto !important;
+        flex-wrap: wrap;
+        gap: .5rem;
+        min-width: 0;
+        width: 100%;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+    .tabel-katalog .menu-titik-list > a {
+        flex: 1 1 calc(50% - .5rem);
+        justify-content: center;
+        padding: .52rem .75rem;
+        background: #f3f6fb;
+        border: 1px solid #d0d9e8;
+        border-radius: 8px;
+        font-size: .85rem;
+        font-weight: 600;
+        color: var(--biru-tua);
+    }
+    .tabel-katalog .menu-titik-list > a:nth-child(3) {
+        flex: 1 1 100%;
+        background: var(--biru);
+        border-color: var(--biru);
+        color: #fff;
+    }
+    .tabel-katalog .menu-titik-list > a:nth-child(3):hover {
+        background: var(--biru-tua);
+    }
+    .tabel-katalog .menu-titik-list > form {
+        flex: 1 1 100%;
+        display: flex;
+    }
+    .tabel-katalog .menu-titik-list > form button {
+        justify-content: center;
+        padding: .52rem .75rem;
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        border-radius: 8px;
+        font-size: .85rem;
+        font-weight: 600;
+        color: #9a3412;
+    }
+}
+
+@media (max-width: 480px) {
+    /* Input tanggal dibuat 1 kolom penuh di layar HP sempit agar format tanggal tidak terpotong */
+    .filter-bar > div:nth-child(4),
+    .filter-bar > div:nth-child(5) {
+        grid-column: 1 / -1;
+    }
+}
 </style>
 <script>
 (function () {

@@ -29,9 +29,24 @@ $bebasHariIni = (terpakai_per_hari($b['id'], $hariIni, $hariIni)[$hariIni] ?? 0)
 $bisaPinjam = $user && $user['role'] === 'oki' && !$milikSendiri
     && $b['status'] === 'tersedia' && $bebasHariIni && terverifikasi($user);
 ?>
+ <style>
+ .kal-info-grid {
+     display: grid;
+     grid-template-columns: 180px minmax(0, 1fr);
+     gap: 4px 8px;
+     line-height: 1.6;
+ }
+ .kal-info-grid > span { overflow-wrap: anywhere; }
+ @media (max-width: 600px) {
+     .kal-info-grid {
+         grid-template-columns: 125px minmax(0, 1fr);
+         font-size: .88rem;
+     }
+ }
+ </style>
  <section>
  <h2>Kalender Ketersediaan: <?php echo e($b['nama']); ?></h2>
-<div style="display: grid; grid-template-columns: 180px auto; gap: 4px 8px; line-height: 1.6;">
+<div class="kal-info-grid">
     <span><strong>KODE BARANG</strong></span><span>: <?php echo e($b['kode']); ?></span>
     <span><strong>MILIK</strong></span><span>: <?php echo strtoupper(e($b['org_nama'])); ?></span>
     <span><strong>KATEGORI</strong></span><span>: <?php echo strtoupper(e($b['kategori'])); ?></span>
