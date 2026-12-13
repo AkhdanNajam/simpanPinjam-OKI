@@ -1397,3 +1397,100 @@ function barang_untuk_ajukan(array $ids): array {
         return $r;
     }, $rows);
 }
+
+// Lengkapi foto otomatis satu kali untuk barang katalog yang belum punya foto atau masih memakai placeholder/logo dummy.
+function sinkron_foto_barang_bawaan(): void {
+    $penanda = sys_get_temp_dir() . '/sipinjam_foto_sync_v1.done';
+    if (is_file($penanda)) {
+        return;
+    }
+
+    $petaKode = [
+        'BEM-TND-001'  => 'uploads/barang/28bd9491f8de17c0eaeed7643d35e06e.webp',
+        'BEM-TND-002'  => 'uploads/barang/28bd9491f8de17c0eaeed7643d35e06e.webp',
+        'BEM-MJL-001'  => 'uploads/barang/1e34d2c1ad377cff4d501f1e367a0640.webp',
+        'HMTI-PRY-001' => 'uploads/barang/3ad4cbf5ee7c020b023d5f1e3dce8d94.webp',
+        'HMTI-KAM-001' => 'uploads/barang/kamera-dslr.jpg',
+        'HMTI-TRP-001' => 'uploads/barang/tripod.jpg',
+        'HME-KBL-001'  => 'uploads/barang/kabel-roll.jpg',
+        'HME-KBL-002'  => 'uploads/barang/kabel-roll.jpg',
+        'PP-SND-001'   => 'uploads/barang/84a1aba29200e453832214315055589f.jpg',
+        'PP-MIC-001'   => 'uploads/barang/1d4e2c051305dcdee81570f27e2bfbfa.jpg',
+        'PP-MIC-002'   => 'uploads/barang/1d4e2c051305dcdee81570f27e2bfbfa.jpg',
+    ];
+
+    $petaNama = [
+        'tenda lipat'       => 'uploads/barang/28bd9491f8de17c0eaeed7643d35e06e.webp',
+        'meja lipat'        => 'uploads/barang/1e34d2c1ad377cff4d501f1e367a0640.webp',
+        'proyektor'         => 'uploads/barang/3ad4cbf5ee7c020b023d5f1e3dce8d94.webp',
+        'kamera dslr'       => 'uploads/barang/kamera-dslr.jpg',
+        'tripod'            => 'uploads/barang/tripod.jpg',
+        'kabel roll'        => 'uploads/barang/kabel-roll.jpg',
+        'sound system'      => 'uploads/barang/84a1aba29200e453832214315055589f.jpg',
+        'mikrofon wireless' => 'uploads/barang/1d4e2c051305dcdee81570f27e2bfbfa.jpg',
+    ];
+
+    $placeholderDummy = [
+        'uploads/barang/68dc78f73203ee5d1e6d48929d6cc87d.jpg',
+        'uploads/barang/bd23f5713aca40d58445600263e42f6d.jpg',
+        'uploads/barang/5ce61677d835ed30224dd633fa1d8e00.png',
+    ];
+
+    try {
+        $root = dirname(__DIR__);
+        $rows = q_all("
+            SELECT b.id_barang AS id, b.kode_barang AS kode, b.nama_barang AS nama,
+                   f.id_foto, f.url_foto AS foto_raw
+            FROM barang b
+            " . SQL_FOTO_UTAMA
+        );
+
+        transaksi(function () use ($rows, $petaKode, $petaNama, $placeholderDummy, $root) {
+            foreach ($rows as $r) {
+                $idBarang = (int)$r['id'];
+                $kode = strtoupper(trim((string)($r['kode'] ?? '')));
+                $nama = mb_strtolower(trim((string)($r['nama'] ?? '')));
+                $target = $petaKode[$kode] ?? $petaNama[$nama] ?? null;
+
+                if ($target === null || !is_file($root . '/' . $target)) {
+                    continue;
+                }
+
+                $raw = trim((string)($r['foto_raw'] ?? ''));
+                $idFoto = !empty($r['id_foto']) ? (int)$r['id_foto'] : 0;
+
+                // Cek apakah foto saat ini kosong, file lokalnya hilang, atau masih memakai gambar dummy/logo
+                $fotoKosongAtauDummy = ($idFoto === 0)
+                    || ($raw === '')
+                    || str_contains($raw, 'placehold.co')
+                    || in_array($raw, $placeholderDummy, true)
+                    || (!preg_match('#^https?://#i', $raw) && !is_file($root . '/' . ltrim($raw, '/')));
+
+                if (!$fotoKosongAtauDummy) {
+                    continue;
+                }
+
+                q("UPDATE foto_barang SET is_utama = FALSE WHERE id_barang = :b", ['b' => $idBarang]);
+
+                if ($idFoto > 0) {
+                    q("UPDATE foto_barang SET url_foto = :u, is_utama = TRUE WHERE id_foto = :f", [
+                        'u' => $target,
+                        'f' => $idFoto,
+                    ]);
+                } else {
+                    q("INSERT INTO foto_barang (id_barang, url_foto, is_utama) VALUES (:b, :u, TRUE)", [
+                        'b' => $idBarang,
+                        'u' => $target,
+                    ]);
+                }
+            }
+            return null;
+        });
+
+        @file_put_contents($penanda, date('c'));
+    } catch (Throwable $e) {
+        error_log('Sinkron foto bawaan gagal: ' . $e->getMessage());
+    }
+}
+
+sinkron_foto_barang_bawaan();

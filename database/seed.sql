@@ -44,11 +44,17 @@ INSERT INTO barang (id_barang, id_organisasi, id_kategori, kode_barang, nama_bar
     (11, 4, 2, 'PP-MIC-002',   'Mikrofon Wireless', 'Mikrofon wireless handheld',                               'Dimas Pratama', '081200000044', 'rusak_ringan', 'pemeliharaan', 'Ruang UKM PP',    7);
 
 INSERT INTO foto_barang (id_foto, id_barang, url_foto, is_utama) VALUES
-    (2, 1, 'https://placehold.co/600x400?text=Tenda+Samping', false),
-    (3, 5, 'https://placehold.co/600x400?text=Kamera+DSLR',   true),
-    (5, 7, 'uploads/barang/68dc78f73203ee5d1e6d48929d6cc87d.jpg', true),
-    (6, 1, 'uploads/barang/bd23f5713aca40d58445600263e42f6d.jpg', true),
-    (7, 3, 'uploads/barang/4db41a910799f599255c694d3fed5ef3.jpg', true);
+    (1,  1,  'uploads/barang/28bd9491f8de17c0eaeed7643d35e06e.webp', true),
+    (2,  2,  'uploads/barang/28bd9491f8de17c0eaeed7643d35e06e.webp', true),
+    (3,  3,  'uploads/barang/1e34d2c1ad377cff4d501f1e367a0640.webp', true),
+    (4,  4,  'uploads/barang/3ad4cbf5ee7c020b023d5f1e3dce8d94.webp', true),
+    (5,  5,  'uploads/barang/kamera-dslr.jpg',                       true),
+    (6,  6,  'uploads/barang/tripod.jpg',                            true),
+    (7,  7,  'uploads/barang/kabel-roll.jpg',                        true),
+    (8,  8,  'uploads/barang/kabel-roll.jpg',                        true),
+    (9,  9,  'uploads/barang/84a1aba29200e453832214315055589f.jpg',  true),
+    (10, 10, 'uploads/barang/1d4e2c051305dcdee81570f27e2bfbfa.jpg',  true),
+    (11, 11, 'uploads/barang/1d4e2c051305dcdee81570f27e2bfbfa.jpg',  true);
 
 INSERT INTO peminjaman (id_peminjaman, id_user_peminjam, id_organisasi_pemilik, nama_penanggung_jawab, no_telp_penanggung_jawab, tgl_pengajuan, tgl_pinjam, tgl_kembali, keperluan, catatan, status) VALUES
     (1, 3, 1, 'Eko Wijaya',   '081300000001', '2026-10-28 01:00:00+00', '2026-11-01', '2026-11-03', 'Bazar Kampus',             NULL,                         'selesai'),
