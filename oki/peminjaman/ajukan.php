@@ -114,6 +114,11 @@ $tgl_kembali = $old['tgl_kembali'] ?? $pre['tgl_kembali'];
   background: #f8fafc;
   flex-shrink: 0;
 }
+@media (max-width: 520px) {
+  .ajukan-thumb { width: 76px; height: 76px; }
+  .dlg-item { grid-template-columns: 44px minmax(0, 1fr); }
+  .dlg-pilih { grid-column: 1 / -1; width: 100%; justify-content: center; }
+}
 </style>
 
 <section class="ajukan-page">

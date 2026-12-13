@@ -105,6 +105,9 @@ $label = ['Pengajuan', 'Persetujuan', 'Serah Terima', 'Pengembalian'];
     align-items: center;
     gap: 10px;
 }
+@media (max-width: 520px) {
+    .pjd-thumb { width: 76px; height: 76px; }
+}
 </style>
 
 <section class="pjd">
