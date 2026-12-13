@@ -685,7 +685,11 @@ a.btn-icon { text-decoration: none; }
 
   .table-responsive:has(.tabel-katalog),
   .table-responsive:has(.tabel-laporan),
-  .table-responsive:has(.tabel-barang) { overflow: visible; }
+  .table-responsive:has(.tabel-barang),
+  .table-responsive:has(.tabel-oki),
+  .table-responsive:has(.tabel-moderasi),
+  .table-responsive:has(.tabel-admin-pinjam),
+  .table-responsive:has(.tabel-kategori) { overflow: visible; }
   .tabel-katalog,
   .tabel-katalog tbody,
   .tabel-katalog tbody tr,
