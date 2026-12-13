@@ -2,9 +2,7 @@
 $page_title  = "Detail Peminjaman";
 $wajib_login = ['admin'];
 
-require_once __DIR__ . '/../../includes/config.php';
-// Jika ada file auth / fungsi get_peminjaman, item_peminjaman, riwayat_*, badge, dll.,
-// pastikan sudah dimuat di config.php atau sebelum redirect/header.php.
+include __DIR__ . '/../../includes/header.php';
 
 $id = (int)($_GET['id'] ?? 0);
 
@@ -45,8 +43,6 @@ $label_status = [
 ];
 
 $posisi = array_search($status, $urutan_status, true);
-
-include __DIR__ . '/../../includes/header.php';
 ?>
 
 <style>
