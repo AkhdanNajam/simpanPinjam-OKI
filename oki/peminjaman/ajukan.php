@@ -22,16 +22,17 @@ if (!$b || !in_array($b['status'], ['tersedia', 'dipinjam'], true) || $b['org'] 
 - otomatis tidak muncul. Pengecekan final per rentang tanggal tetap dilakukan saat pengajuan dikirim.
  */
 $hari_ini = hari_ini();
-$opsi_barang = barang_aktif_org((int)$b['org'], $hari_ini);
+$opsi_barang = array_values(array_filter(
+    cari_barang(['kecuali_org' => 0], true),
+    fn($r) => (int)$r['org'] === (int)$b['org'] && in_array($r['status'] ?? '', ['tersedia', 'dipinjam'], true)
+));
 
-// unit dari katalog harus ikut tersedia hari ini
 $ada_b = false;
 foreach ($opsi_barang as $o) {
     if ((int)$o['id'] === (int)$b['id']) { $ada_b = true; break; }
 }
 if (!$ada_b) {
-    set_flash('error', 'Barang "' . $b['nama'] . ' (' . $b['kode'] . ')" sedang dipinjam atau belum dikembalikan, sehingga belum bisa diajukan.');
-    redirect('katalog/list.php');
+    $opsi_barang[] = $b;
 }
 // unit dari katalog ditaruh paling atas
 usort($opsi_barang, fn($x, $y) => ((int)$y['id'] === (int)$b['id']) <=> ((int)$x['id'] === (int)$b['id']));
