@@ -93,7 +93,7 @@ $colspanKosong = $admin ? 8 : 7;
   </thead>
   <tbody>
   <?php if (empty($katalog)): ?>
-   <tr><td colspan="<?php echo $colspanKosong; ?>">Tidak ada barang yang cocok.</td></tr>
+   <tr class="baris-kosong"><td colspan="<?php echo $colspanKosong; ?>">Tidak ada barang yang cocok.</td></tr>
   <?php else: foreach ($katalog as $b): ?>
    <?php
     // Setiap baris = satu unit fisik. 'tersedia' (0/1) sudah memperhitungkan status unit dan jadwal pada rentang tanggal.
@@ -104,18 +104,18 @@ $colspanKosong = $admin ? 8 : 7;
     $ket = $bisa ? 'tersedia' : ($b['status'] === 'tersedia' ? 'terjadwal' : $b['status']);
    ?>
    <tr>
-    <td><code><?php echo e($b['kode']); ?></code></td>
-    <td>
+    <td data-label="Kode"><code><?php echo e($b['kode']); ?></code></td>
+    <td data-label="Nama Barang">
      <?php echo e($b['nama']); ?>
      <?php if (!empty($b['deskripsi'])): ?><small class="catatan"><?php echo e($b['deskripsi']); ?></small><?php endif; ?>
      <!-- <?php if (!empty($b['lokasi'])): ?><small class="catatan">Lokasi: <?php echo e($b['lokasi']); ?></small><?php endif; ?> -->
     </td>
-    <td><?php echo e($b['org_nama']); ?></td>
-    <td class="tengah"><?php echo badge($ket); ?></td>
-    <td class="tengah"><?php echo !empty($b['maks']) ? (int)$b['maks'] : '–'; ?></td>
-    <td><?php echo e(ucfirst(str_replace('_', ' ', $b['kondisi']))); ?></td>
-    <?php if ($admin): ?><td><?php echo badge($b['status']); ?></td><?php endif; ?>
-    <td class="kolom-aksi tengah">
+    <td data-label="Pemilik"><?php echo e($b['org_nama']); ?></td>
+    <td data-label="Ketersediaan" class="tengah"><?php echo badge($ket); ?></td>
+    <td data-label="Maks. hari" class="tengah"><?php echo !empty($b['maks']) ? (int)$b['maks'] : '–'; ?></td>
+    <td data-label="Kondisi"><?php echo e(ucfirst(str_replace('_', ' ', $b['kondisi']))); ?></td>
+    <?php if ($admin): ?><td data-label="Status"><?php echo badge($b['status']); ?></td><?php endif; ?>
+    <td data-label="Aksi" class="kolom-aksi tengah">
      <div class="menu-titik">
       <button type="button" class="btn-titik" title="Aksi" aria-label="Aksi untuk <?php echo e($b['nama']); ?>" aria-haspopup="true" aria-expanded="false"><i class="bi bi-three-dots-vertical"></i></button>
 
