@@ -17,16 +17,13 @@ if (!$boleh) {
     redirect('katalog/list.php');
 }
 
-// Satu barang = satu unit fisik: bisa diajukan bila statusnya tersedia dan tidak terpakai hari ini
-$hariIni = hari_ini();
+// Satu barang = satu unit fisik: tetap bisa dijadwalkan untuk tanggal kosong meski hari ini sedang dipinjam
 $milikSendiri = $user && $user['role'] === 'oki' && $b['org'] === $user['org'];
-$bebasHariIni = (terpakai_per_hari($b['id'], $hariIni, $hariIni)[$hariIni] ?? 0) === 0;
 
 $bisaPinjam = $user &&
     $user['role'] === 'oki' &&
     !$milikSendiri &&
-    $b['status'] === 'tersedia' &&
-    $bebasHariIni &&
+    in_array($b['status'], ['tersedia', 'dipinjam'], true) &&
     $b['org_verif'] === 'terverifikasi';
 ?>
 

@@ -99,9 +99,10 @@ $colspanKosong = $admin ? 8 : 7;
     // Setiap baris = satu unit fisik. 'tersedia' (0/1) sudah memperhitungkan status unit dan jadwal pada rentang tanggal.
     $aktif = $b['status'] !== 'nonaktif';
     $bisa = (int)$b['tersedia'] === 1;
+    $bisaBooking = in_array($b['status'], ['tersedia', 'dipinjam'], true);
     $lbl = $aktif ? 'Nonaktifkan' : 'Aktifkan';
-    // Unit bebas -> tersedia; status tersedia tetapi bentrok jadwal -> terjadwal; selain itu ikut status unit.
-    $ket = $bisa ? 'tersedia' : ($b['status'] === 'tersedia' ? 'terjadwal' : $b['status']);
+    // Unit bebas pada rentang tanggal -> tersedia; bentrok pada hari ini & sedang dibawa -> dipinjam; bentrok jadwal lain -> terjadwal.
+    $ket = $bisa ? 'tersedia' : ($b['status'] === 'dipinjam' && $dari <= $hari ? 'dipinjam' : ($bisaBooking ? 'terjadwal' : $b['status']));
    ?>
    <tr>
     <td data-label="Kode"><span class="nilai-katalog"><code><?php echo e($b['kode']); ?></code></span></td>
@@ -126,9 +127,10 @@ $colspanKosong = $admin ? 8 : 7;
        <a role="menuitem" href="detail.php?id=<?php echo (int)$b['id']; ?>"><i class="bi bi-info-circle"></i> Detail</a>
        <a role="menuitem" href="kalender.php?id=<?php echo (int)$b['id']; ?>"><i class="bi bi-calendar-event"></i> Kalender</a>
 
-       <?php if ($oki && $user['org'] !== $b['org'] && $bisa): ?>
-        <a role="menuitem" href="../oki/peminjaman/ajukan.php?id=<?php echo (int)$b['id']; ?>&amp;dari=<?php echo e($dari); ?>&amp;sampai=<?php echo e($sampai); ?>"><i class="bi bi-box-arrow-in-right"></i> Ajukan pinjam</a>
-       <?php elseif (!$user && $bisa): ?>
+       <?php if ($oki && $user['org'] !== $b['org'] && $bisaBooking): ?>
+        <?php $qsPinjam = $bisa ? '&amp;dari=' . e($dari) . '&amp;sampai=' . e($sampai) : ''; ?>
+        <a role="menuitem" href="../oki/peminjaman/ajukan.php?id=<?php echo (int)$b['id']; ?><?php echo $qsPinjam; ?>"><i class="bi bi-box-arrow-in-right"></i> <?php echo $bisa ? 'Ajukan pinjam' : 'Pilih jadwal lain'; ?></a>
+       <?php elseif (!$user && $bisaBooking): ?>
         <a role="menuitem" href="../login.php"><i class="bi bi-box-arrow-in-right"></i> Login untuk meminjam</a>
        <?php elseif ($admin): ?>
         <form method="post" action="<?php echo $base; ?>admin/barang/proses_aksi.php" class="inline" data-konfirmasi="<?php echo $lbl; ?> barang ini?"><?php echo csrf_field(); ?>

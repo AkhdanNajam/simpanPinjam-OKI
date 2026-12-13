@@ -25,9 +25,9 @@ $offset = (int)$awal->format('N') - 1;      // Senin = 0
 $jmlHari = (int)$akhir->format('j');
 
 $milikSendiri = $user && $user['role'] === 'oki' && $b['org'] === $user['org'];
-$bebasHariIni = (terpakai_per_hari($b['id'], $hariIni, $hariIni)[$hariIni] ?? 0) === 0;
 $bisaPinjam = $user && $user['role'] === 'oki' && !$milikSendiri
-    && $b['status'] === 'tersedia' && $bebasHariIni && terverifikasi($user);
+    && in_array($b['status'], ['tersedia', 'dipinjam'], true)
+    && $b['org_verif'] === 'terverifikasi' && terverifikasi($user);
 ?>
  <style>
  .kal-info-grid {

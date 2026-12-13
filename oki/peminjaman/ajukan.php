@@ -17,20 +17,19 @@ if (!$b || !in_array($b['status'], ['tersedia', 'dipinjam'], true) || $b['org'] 
 }
 
 /*
-- Pilihan barang = unit milik OKI pemilik yang sama dan MASIH TERSEDIA HARI INI.
-- Unit yang sedang dipinjam, sudah disetujui untuk hari ini, atau terlambat (belum dikembalikan)
-- otomatis tidak muncul. Pengecekan final per rentang tanggal tetap dilakukan saat pengajuan dikirim.
+- Pilihan barang = semua unit aktif (tersedia / sedang dipinjam) milik OKI pemilik yang sama.
+- Unit yang sedang dipakai pada tanggal tertentu (mis. 13-15) tetap bisa diajukan untuk tanggal lain yang kosong (mis. 16-20).
+- Pengecekan final per rentang tanggal tetap dilakukan di kalender dan saat pengajuan dikirim.
  */
 $hari_ini = hari_ini();
 $opsi_barang = barang_aktif_org((int)$b['org'], $hari_ini);
 
-// unit dari katalog harus ikut tersedia hari ini
 $ada_b = false;
 foreach ($opsi_barang as $o) {
     if ((int)$o['id'] === (int)$b['id']) { $ada_b = true; break; }
 }
 if (!$ada_b) {
-    set_flash('error', 'Barang "' . $b['nama'] . ' (' . $b['kode'] . ')" sedang dipinjam atau belum dikembalikan, sehingga belum bisa diajukan.');
+    set_flash('error', 'Barang "' . $b['nama'] . ' (' . $b['kode'] . ')" tidak tersedia untuk dipinjam.');
     redirect('katalog/list.php');
 }
 // unit dari katalog ditaruh paling atas
@@ -47,6 +46,7 @@ $data_js = array_map(function ($o) {
         'nama' => (string)$o['nama'],
         'maks' => (int)($o['maks'] ?? 0),   // 0 = tanpa batas
         'kondisi' => str_replace('_', ' ', (string)($o['kondisi'] ?? '')),
+        'tersedia' => (int)($o['tersedia'] ?? 0),
         'foto' => (string)($foto ?: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='125' height='125' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.5'%3E%3Crect x='3' y='3' width='18' height='18' rx='3'/%3E%3Ccircle cx='8.5' cy='8.5' r='1.5'/%3E%3Cpath d='M3 17l5-5 4 4 3-3 6 6'/%3E%3C/svg%3E"),
     ];
 }, $opsi_barang);
@@ -57,6 +57,25 @@ $pakai_js = [];
 foreach ($opsi_barang as $o) {
     $peta = terpakai_per_hari((int)$o['id'], $hari_ini, $horizon);
     $pakai_js[(int)$o['id']] = array_keys(array_filter($peta));
+}
+
+// Bila tanggal prefill dari URL katalog kebetulan bentrok pada barang utama, kosongkan agar user memilih tanggal kosong di kalender
+if (empty($old) && $pre['tgl_pinjam'] !== '') {
+    $terpakaiUtama = array_flip($pakai_js[(int)$b['id']] ?? []);
+    $akhirPre = $pre['tgl_kembali'] !== '' ? $pre['tgl_kembali'] : $pre['tgl_pinjam'];
+    $bentrokPre = ($pre['tgl_pinjam'] < $hari_ini) || ($akhirPre < $pre['tgl_pinjam']);
+    if (!$bentrokPre && !empty($b['maks']) && jumlah_hari($pre['tgl_pinjam'], $akhirPre) > (int)$b['maks']) {
+        $bentrokPre = true;
+    }
+    for ($dPre = $pre['tgl_pinjam']; !$bentrokPre && $dPre <= $akhirPre; $dPre = date('Y-m-d', strtotime($dPre . ' +1 day'))) {
+        if (isset($terpakaiUtama[$dPre])) {
+            $bentrokPre = true;
+        }
+    }
+    if ($bentrokPre) {
+        $pre['tgl_pinjam'] = '';
+        $pre['tgl_kembali'] = '';
+    }
 }
 
 $awal_ids = array_values(array_map('intval', $old['barang'] ?? [(int)$b['id']]));
@@ -405,7 +424,7 @@ $tgl_kembali = $old['tgl_kembali'] ?? $pre['tgl_kembali'];
       h += '<div class="dlg-item">' +
         '<img src="' + esc(o.foto || '') + '" alt="' + esc(o.nama) + '" class="dlg-thumb">' +
         '<div class="dlg-info"><strong>' + esc(o.nama) + '</strong> <code>' + esc(o.kode) + '</code>' +
-        '<span class="tag tag-hijau">Tersedia</span>' +
+        (o.tersedia ? '<span class="tag tag-hijau">Tersedia hari ini</span>' : '<span class="tag">Dipakai hari ini</span>') +
         (o.kondisi ? '<span class="tag">' + esc(o.kondisi) + '</span>' : '') +
         '<span class="tag">' + (o.maks > 0 ? 'maks ' + o.maks + ' hari' : 'tanpa batas') + '</span></div>' +
         '<button type="button" class="dlg-pilih' + (on ? ' ok' : '') + '" data-pilih="' + o.id + '">' +

@@ -147,6 +147,9 @@ try {
             return simpan_persetujuan($id, $user['id'], $keputusan);
 
         } elseif ($aksi === 'serah') {
+            if (($errSerah = cek_serah_terima($id)) !== null) {
+                return $errSerah;
+            }
             // Kondisi keluar dicatat per unit, lalu semua barang yang disetujui berstatus 'dipinjam'
             set_kondisi_keluar($id, $kondisiMap);
 

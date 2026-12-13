@@ -123,7 +123,7 @@ function sql_bentrok(string $awal, string $akhir, string $kecuali = '0', string 
           AND px.tgl_pinjam <= $akhir
           AND (
               (px.status = 'disetujui' AND px.tgl_kembali >= $awal)
-              OR px.status = 'dipinjam'
+              OR (px.status = 'dipinjam' AND GREATEST(px.tgl_kembali, " . SQL_HARI_INI . ") >= $awal)
           )
     )";
 }
@@ -362,20 +362,21 @@ function barang_tersedia(int $org_id, int $limit = 3): array {
     return array_map('lampirkan_foto_url', $rows);
 }
 
-// Unit milik $org yang bisa dipinjam pada $hari (untuk pilihan barang).
+// Unit milik $org yang bisa diajukan peminjamannya (termasuk yang sedang dipinjam hari ini untuk jadwal tanggal lain).
+// 'tersedia' = 1 bila unit bebas pada $hari, 0 bila pada $hari sedang terpakai/terjadwal.
 function barang_aktif_org(int $org, ?string $hari = null): array {
     $hari = $hari ?: hari_ini();
     $rows = q_all("
         SELECT b.id_barang AS id, b.kode_barang AS kode, b.nama_barang AS nama,
                b.kondisi, b.maks_hari AS maks, b.status,
-               f.id_foto, f.url_foto AS foto_raw, 1 AS tersedia
+               f.id_foto, f.url_foto AS foto_raw,
+               CASE WHEN NOT " . sql_bentrok_param() . " THEN 1 ELSE 0 END AS tersedia
         FROM barang b
         JOIN organisasi o ON o.id_organisasi = b.id_organisasi
         " . SQL_FOTO_UTAMA . "
         WHERE b.id_organisasi = :org
-          AND b.status = 'tersedia'
+          AND b.status IN ('tersedia', 'dipinjam')
           AND o.status_verifikasi = 'terverifikasi'
-          AND NOT " . sql_bentrok_param() . "
         ORDER BY b.nama_barang, b.kode_barang
     ", ['org' => $org] + par_bentrok($hari, $hari));
     return array_map(fn($r) => lampirkan_foto_url(ints($r, 'id', 'maks', 'tersedia')), $rows);
@@ -410,7 +411,7 @@ function katalog_barang(string $hari): array {
                k.nama_kategori AS kategori, b.kode_barang AS kode, b.nama_barang AS nama,
                b.kondisi, b.maks_hari AS maks, b.status, b.lokasi,
                f.id_foto, f.url_foto AS foto_raw,
-               CASE WHEN b.status = 'tersedia' AND NOT " . sql_bentrok_param() . " THEN 1 ELSE 0 END AS tersedia
+               CASE WHEN b.status IN ('tersedia', 'dipinjam') AND NOT " . sql_bentrok_param() . " THEN 1 ELSE 0 END AS tersedia
         FROM barang b
         JOIN organisasi o ON o.id_organisasi = b.id_organisasi
         JOIN kategori k ON k.id_kategori = b.id_kategori
@@ -552,7 +553,7 @@ function cari_barang(array $f = [], bool $hanya_aktif = false): array {
                k.nama_kategori AS kategori, b.kode_barang AS kode, b.nama_barang AS nama, b.deskripsi,
                b.status, b.kondisi, b.maks_hari AS maks, b.lokasi,
                f.id_foto, f.url_foto AS foto_raw,
-               CASE WHEN b.status = 'tersedia' AND NOT " . sql_bentrok_param() . " THEN 1 ELSE 0 END AS tersedia
+               CASE WHEN b.status IN ('tersedia', 'dipinjam') AND NOT " . sql_bentrok_param() . " THEN 1 ELSE 0 END AS tersedia
         FROM barang b
         JOIN organisasi o ON o.id_organisasi = b.id_organisasi
         JOIN kategori k ON k.id_kategori = b.id_kategori
@@ -1202,6 +1203,31 @@ function simpan_persetujuan(int $pid, int $uid, array $keputusan): ?string {
     $baru = $setuju ? 'disetujui' : 'ditolak';
     $ket = $setuju ? count($setuju) . ' dari ' . count($detail) . ' barang disetujui' : 'Semua barang ditolak';
     return ubah_status($pid, $uid, 'menunggu', $baru, $ket) ? null : 'Status peminjaman sudah berubah.';
+}
+
+// Pastikan seluruh unit yang disetujui pada $pid sudah dikembalikan dari peminjaman sebelumnya dan siap diserahkan.
+// Panggil di dalam transaksi().
+function cek_serah_terima(int $pid): ?string {
+    $rows = q_all("
+        SELECT b.id_barang, b.nama_barang AS nama, b.kode_barang AS kode, b.status,
+               (" . sql_keluar("AND pk2.id_peminjaman <> :p1") . ")::int AS masih_keluar
+        FROM detail_peminjaman dp
+        JOIN barang b ON b.id_barang = dp.id_barang
+        WHERE dp.id_peminjaman = :p2
+          AND dp.status_persetujuan = 'disetujui'
+        ORDER BY b.id_barang
+        FOR UPDATE OF b
+    ", ['p1' => $pid, 'p2' => $pid]);
+
+    foreach ($rows as $r) {
+        if (in_array($r['status'], ['pemeliharaan', 'nonaktif'], true)) {
+            return 'Barang ' . $r['nama'] . ' (' . $r['kode'] . ') sedang dalam status ' . $r['status'] . ', tidak dapat diserahkan.';
+        }
+        if ((int)$r['masih_keluar'] > 0) {
+            return 'Barang ' . $r['nama'] . ' (' . $r['kode'] . ') masih belum dikembalikan dari peminjaman sebelumnya. Catat pengembaliannya terlebih dahulu.';
+        }
+    }
+    return null;
 }
 // Catat kondisi barang saat diserahkan (hanya barang yang disetujui).
 // $kondisi bisa berupa: array [id_detail => kondisi] (per unit), string (sama untuk semua), atau null.
