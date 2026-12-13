@@ -2,42 +2,73 @@
 session_start();
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/data.php';
-$user = require_login (['admin', 'oki']);
+$user = require_login(['admin', 'oki']);
 $admin = $user['role'] === 'admin';
 $org_id = $user['org'] ?? ($user['id_organisasi'] ?? ($_SESSION['org'] ?? 0));
-$orgFilter = $admin ? 0 : $org_id;
+$orgFilter = $admin ? 0 : (int)$org_id;
 
 $jenis = get_str('jenis');
 if (!in_array($jenis, $JENIS_OKI, true)) $jenis = '';
 $kat = (int)get_str('kategori');
 $rows = inventaris($kat, $orgFilter, $jenis);
 
-$totalUnit = $keluar = $tersedia = $telat = 0; $perKategori = [];
-foreach ($rows as $r) {
-    $totalUnit += 1; $keluar += (int)$r['keluar']; $tersedia += (int)$r['tersedia']; $telat += (int)$r['terlambat'];
+$totalUnit = $keluar = $tersedia = $telat = 0;
+$perKategori = [];
+$jenisUnikGlobal = [];
+$jenisUnikKategori = [];
+
+foreach ($rows as &$r) {
+    $pantau = status_pantau($r);
+    if ($pantau === 'tersedia' && (int)($r['tersedia'] ?? 0) === 0) {
+        $pantau = 'terjadwal';
+    }
+    $r['pantau'] = $pantau;
+
+    $totalUnit += 1;
+    $keluar    += (int)$r['keluar'];
+    $tersedia  += (int)$r['tersedia'];
+    $telat     += (int)$r['terlambat'];
+
     $katNama = $r['kategori'] ?? '-';
-    $x = $perKategori[$katNama] ?? ['jenis' => 0, 'unit' => 0, 'tersedia' => 0];
-    $x['jenis']++; $x['unit'] += 1; $x['tersedia'] += (int)$r['tersedia'];
+    $kunciJenis = mb_strtolower(trim((string)($r['nama'] ?? '')));
+    if ($kunciJenis !== '') {
+        $jenisUnikGlobal[$kunciJenis] = true;
+        $jenisUnikKategori[$katNama][$kunciJenis] = true;
+    }
+
+    $x = $perKategori[$katNama] ?? ['jenis' => 0, 'unit' => 0, 'dipinjam' => 0, 'tersedia' => 0];
+    $x['unit']     += 1;
+    $x['dipinjam'] += (int)$r['keluar'];
+    $x['tersedia'] += (int)$r['tersedia'];
+    $x['jenis']     = isset($jenisUnikKategori[$katNama]) ? count($jenisUnikKategori[$katNama]) : 0;
     $perKategori[$katNama] = $x;
 }
+unset($r);
 ksort($perKategori);
 
 if (get_str('format') === 'csv') {
     $out = [];
-    foreach ($rows as $r) $out[] = [
-        $r['org_nama'] ?? '-', 
-        $r['jenis'] ?? '-', 
-        $r['nama'] ?? '-', 
-        $r['kategori'] ?? '-',
-        1, 
-        $r['keluar'] ?? 0, 
-        $r['tersedia'] ?? 0, 
-        label_kondisi($r['kondisi'] ?? null), 
-        $r['lokasi'] ?? '-', 
-        (int)($r['terlambat'] ?? 0) > 0 ? 'Terlambat' : 'Aman'
-    ];
-    kirim_csv('laporan-inventaris-' . date('Y-m-d') . '.csv',
-        ['OKI', 'Jenis OKI', 'Barang', 'Kategori', 'Jumlah Total', 'Sedang Dipinjam', 'Tersedia Hari Ini', 'Kondisi', 'Lokasi', 'Pemantauan'], $out);
+    foreach ($rows as $r) {
+        $out[] = [
+            $r['kode'] ?? '-',
+            $r['nama'] ?? '-',
+            $r['kategori'] ?? '-',
+            $r['org_nama'] ?? '-',
+            $r['jenis'] ?? '-',
+            label_kondisi($r['kondisi'] ?? null),
+            $r['lokasi'] ?: '-',
+            ucfirst($r['pantau']),
+            $r['peminjam_nama'] ?: '-',
+            $r['tanggal_pinjam'] ?? '',
+            $r['tanggal_kembali'] ?? '',
+            $r['tanggal_kembali_aktual'] ?? '',
+        ];
+    }
+    kirim_csv(
+        'laporan-inventaris-' . date('Y-m-d') . '.csv',
+        ['Kode Barang', 'Nama Barang', 'Kategori', 'OKI Pemilik', 'Jenis OKI', 'Kondisi', 'Lokasi', 'Status Pemantauan', 'Peminjam Terakhir', 'Tgl Pinjam', 'Rencana Kembali', 'Aktual Kembali'],
+        $out
+    );
 }
 
 $page_title = "Laporan Inventaris Aktif";
@@ -45,7 +76,10 @@ $wajib_login = ['admin', 'oki'];
 include __DIR__ . '/../includes/header.php';
 $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
 ?>
- <section>
+<style>
+.st-terjadwal, .st-pemeliharaan { background: #fff1c2; color: #6e4d00; }
+</style>
+<section>
  <h2>Laporan Ringkasan Inventaris Aktif</h2>
  <p class="no-print tab-laporan"><a href="peminjaman.php">Riwayat Peminjaman</a> | <strong>Ringkasan Inventaris Aktif</strong></p>
  <form method="get" action="inventaris.php" class="filter-bar no-print">
@@ -66,7 +100,7 @@ $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
 
  <p><strong>Per tanggal <?php echo date('d/m/Y'); ?></strong><?php if (!$admin): ?> &middot; barang aktif milik OKI Anda<?php endif; ?></p>
  <div class="stat-grid">
- <div class="stat"><strong><?php echo count($rows); ?></strong><span>Jenis barang aktif</span></div>
+ <div class="stat"><strong><?php echo count($jenisUnikGlobal); ?></strong><span>Jenis barang aktif</span></div>
  <div class="stat"><strong><?php echo $totalUnit; ?></strong><span>Total unit</span></div>
  <div class="stat"><strong><?php echo $keluar; ?></strong><span>Sedang dipinjam</span></div>
  <div class="stat"><strong><?php echo $tersedia; ?></strong><span>Tersedia hari ini</span></div>
@@ -74,16 +108,15 @@ $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
  </div>
 
  <h3>Rekap per kategori</h3>
- <table><thead><tr><th>Kategori</th><th>Jenis barang</th><th>Total unit</th><th>Tersedia</th></tr></thead><tbody>
- <?php if (!$perKategori): ?><tr><td colspan="4">-</td></tr><?php endif; ?>
+ <table><thead><tr><th>Kategori</th><th>Jenis barang</th><th>Total unit</th><th>Sedang dipinjam</th><th>Tersedia hari ini</th></tr></thead><tbody>
+ <?php if (!$perKategori): ?><tr><td colspan="5">-</td></tr><?php endif; ?>
  <?php foreach ($perKategori as $k => $x): ?>
- <tr><td><?php echo e($k); ?></td><td><?php echo (int)$x['jenis']; ?></td><td><?php echo (int)$x['unit']; ?></td><td><?php echo (int)$x['tersedia']; ?></td></tr>
+ <tr><td><?php echo e($k); ?></td><td><?php echo (int)$x['jenis']; ?></td><td><?php echo (int)$x['unit']; ?></td><td><?php echo (int)$x['dipinjam']; ?></td><td><?php echo (int)$x['tersedia']; ?></td></tr>
  <?php endforeach; ?>
  </tbody></table>
 
- 
-<h3>Rincian</h3>
-<div class="table-responsive">
+ <h3>Rincian Unit &amp; Peminjaman Terakhir</h3>
+ <div class="table-responsive">
     <table>
         <thead>
             <tr>
@@ -92,13 +125,13 @@ $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
                     <th>OKI</th>
                     <th>Jenis OKI</th>
                 <?php endif; ?>
+                <th>Kode</th>
                 <th>Barang</th>
-                <th>Tanggal Pinjam</th>
+                <th>Kondisi</th>
+                <th>Peminjam Terakhir</th>
+                <th>Tgl Pinjam</th>
                 <th>Rencana Kembali</th>
                 <th>Aktual Kembali</th>
-                <th>Total Unit</th>
-                <th>Sedang Dipinjam</th>
-                <th>Kondisi</th>
                 <th>Pemantauan</th>
             </tr>
         </thead>
@@ -119,30 +152,27 @@ $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
                             <td><?php echo e($r['jenis'] ?? '-'); ?></td>
                         <?php endif; ?>
 
-                        <td><?php echo e($r['nama'] ?? '-'); ?></td>
+                        <td><code><?php echo e($r['kode'] ?? '-'); ?></code></td>
+                        <td>
+                            <?php echo e($r['nama'] ?? '-'); ?>
+                            <?php if (!empty($r['kategori'])): ?><br><small class="catatan"><?php echo e($r['kategori']); ?></small><?php endif; ?>
+                        </td>
+                        <td><?php echo e(label_kondisi($r['kondisi'] ?? null)); ?></td>
+                        <td><?php echo e($r['peminjam_nama'] ?: '-'); ?></td>
                         <td><?php echo tgl_id($r['tanggal_pinjam'] ?? null); ?></td>
                         <td><?php echo tgl_id($r['tanggal_kembali'] ?? null); ?></td>
                         <td><?php echo tgl_id($r['tanggal_kembali_aktual'] ?? null); ?></td>
-                        <td>1</td>
-                        <td><?php echo (int)($r['keluar'] ?? 0); ?></td>
-                        <td><?php echo e(label_kondisi($r['kondisi'] ?? null)); ?></td>
-                        <td>
-                            <?php if ((int)$r['terlambat'] > 0): ?>
-                                <span class="badge bg-danger">Terlambat</span>
-                            <?php else: ?>
-                                <span class="badge bg-success">Aman</span>
-                            <?php endif; ?>
-                        </td>
+                        <td><?php echo badge($r['pantau']); ?></td>
                     </tr>
                 <?php endforeach; ?>
             <?php endif; ?>
         </tbody>
     </table>
-</div>
+ </div>
 
-<p class="catatan">
+ <p class="catatan">
     Dicetak <?php echo date('d/m/Y H:i'); ?> oleh <?php echo e($user['nama']); ?>.
-</p>
+ </p>
 </section>
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>

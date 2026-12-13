@@ -18,7 +18,7 @@ $f = ['q' => get_str('q'), 'kategori' => (int)get_str('kategori'), 'jenis' => $j
       'dari' => $dari, 'sampai' => $sampai, 'ada' => get_str('ada') === '1'];
 // Katalog hanya menampilkan barang OKI lain; barang milik sendiri ada di menu Barang Saya.
 if ($oki) $f['kecuali_org'] = (int)$user['org'];
-$katalog = cari_barang($f, $admin);
+$katalog = cari_barang($f, !$admin);
 $rentang = $dari === $sampai ? tgl_id($dari) : tgl_id($dari) . ' – ' . tgl_id($sampai);
 $colspanKosong = $admin ? 8 : 7;
 ?>

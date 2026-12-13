@@ -46,7 +46,7 @@ function q(string $sql, array $params = []): PDOStatement {
         $log .= "================================\n";
 
         @file_put_contents(
-            __DIR__ . '/transaksi-error.log',
+            sys_get_temp_dir() . '/sipinjam-transaksi-error.log',
             $log,
             FILE_APPEND | LOCK_EX
         );
@@ -750,43 +750,60 @@ function laporan_peminjaman($bulan, $org_id, $jenis_peminjam, $kategori_id) {
     }
     return q_all($sql . " ORDER BY p.tgl_pinjam DESC, p.id_peminjaman DESC", $params);
 }
-// Inventaris per unit (bukan stok). keluar/tersedia/terlambat bernilai 0 atau 1.
+// Inventaris per unit (1 baris = 1 unit fisik) beserta transaksi aktif atau riwayat peminjaman terakhirnya.
+// keluar/tersedia/terlambat bernilai 0 atau 1.
 function inventaris($kategori_id = 0, $org_id = 0, $jenis_oki = '') {
     $sql = "
         SELECT b.id_barang AS id, b.kode_barang AS kode, b.nama_barang AS nama,
                k.nama_kategori AS kategori, b.kondisi, b.status, b.lokasi,
                b.nama_penanggung_jawab AS pj_nama, b.no_telp_penanggung_jawab AS pj_telp,
                o.nama_organisasi AS org_nama, o.jenis_oki AS jenis,
-               CASE WHEN a.id_peminjaman IS NOT NULL THEN 1 ELSE 0 END AS keluar,
-               CASE WHEN b.status = 'tersedia' AND a.id_peminjaman IS NULL THEN 1 ELSE 0 END AS tersedia,
-               CASE WHEN a.id_peminjaman IS NOT NULL AND a.tgl_kembali < " . SQL_HARI_INI . " THEN 1 ELSE 0 END AS terlambat,
-               a.tgl_pinjam AS tanggal_pinjam,
-               a.tgl_kembali AS tanggal_kembali,
-               NULL::date AS tanggal_kembali_aktual,
-               a.peminjam_nama
+               COALESCE(t.sedang_keluar, 0) AS keluar,
+               CASE WHEN b.status = 'tersedia' AND NOT " . sql_bentrok(SQL_HARI_INI, SQL_HARI_INI) . " THEN 1 ELSE 0 END AS tersedia,
+               CASE WHEN COALESCE(t.sedang_keluar, 0) = 1 AND t.tgl_kembali < " . SQL_HARI_INI . " THEN 1 ELSE 0 END AS terlambat,
+               t.tgl_pinjam AS tanggal_pinjam,
+               t.tgl_kembali AS tanggal_kembali,
+               t.tgl_kembali_aktual AS tanggal_kembali_aktual,
+               t.peminjam_nama
         FROM barang b
         LEFT JOIN kategori k ON k.id_kategori = b.id_kategori
         LEFT JOIN organisasi o ON o.id_organisasi = b.id_organisasi
         LEFT JOIN LATERAL (
-            SELECT p.id_peminjaman, p.tgl_pinjam, p.tgl_kembali, po.nama_organisasi AS peminjam_nama
+            SELECT p.id_peminjaman,
+                   p.tgl_pinjam,
+                   p.tgl_kembali,
+                   (pg.tgl_pengembalian AT TIME ZONE 'Asia/Jakarta')::date AS tgl_kembali_aktual,
+                   po.nama_organisasi AS peminjam_nama,
+                   CASE WHEN p.status = 'dipinjam' AND dk.id_detail_pengembalian IS NULL THEN 1 ELSE 0 END AS sedang_keluar
             FROM detail_peminjaman d
             JOIN peminjaman p ON p.id_peminjaman = d.id_peminjaman
             JOIN users u ON u.id_user = p.id_user_peminjam
             LEFT JOIN organisasi po ON po.id_organisasi = u.id_organisasi
+            LEFT JOIN detail_pengembalian dk ON dk.id_detail = d.id_detail
+            LEFT JOIN pengembalian pg ON pg.id_pengembalian = dk.id_pengembalian
             WHERE d.id_barang = b.id_barang
               AND d.status_persetujuan = 'disetujui'
-              AND p.status = 'dipinjam'
-              AND NOT EXISTS (SELECT 1 FROM detail_pengembalian dr WHERE dr.id_detail = d.id_detail)
-            ORDER BY p.tgl_pinjam DESC, p.id_peminjaman DESC
+              AND (
+                  p.status IN ('dipinjam', 'selesai')
+                  OR (p.status = 'disetujui' AND p.tgl_pinjam <= " . SQL_HARI_INI . ")
+              )
+            ORDER BY
+                CASE
+                    WHEN p.status = 'dipinjam' AND dk.id_detail_pengembalian IS NULL THEN 0
+                    WHEN p.status = 'disetujui' AND dk.id_detail_pengembalian IS NULL THEN 1
+                    ELSE 2
+                END ASC,
+                COALESCE((pg.tgl_pengembalian AT TIME ZONE 'Asia/Jakarta')::date, p.tgl_pinjam) DESC,
+                p.id_peminjaman DESC
             LIMIT 1
-        ) a ON TRUE
+        ) t ON TRUE
         WHERE b.status <> 'nonaktif'
     ";
     $params = [];
-    if (!empty($kategori_id)) { $sql .= " AND b.id_kategori = ?";   $params[] = $kategori_id; }
-    if (!empty($org_id))      { $sql .= " AND b.id_organisasi = ?"; $params[] = $org_id; }
-    if (!empty($jenis_oki))   { $sql .= " AND o.jenis_oki = ?";     $params[] = $jenis_oki; }
-    $sql .= " ORDER BY b.id_barang DESC";
+    if (!empty($kategori_id)) { $sql .= " AND b.id_kategori = :kat";   $params['kat'] = (int)$kategori_id; }
+    if (!empty($org_id))      { $sql .= " AND b.id_organisasi = :org"; $params['org'] = (int)$org_id; }
+    if (!empty($jenis_oki))   { $sql .= " AND o.jenis_oki = :jenis";   $params['jenis'] = $jenis_oki; }
+    $sql .= " ORDER BY o.nama_organisasi ASC, b.nama_barang ASC, b.kode_barang ASC";
 
     return q_all($sql, $params);
 }
@@ -1001,7 +1018,7 @@ function buat_peminjaman(
         $debugLog .= "Barang IDs: " . json_encode($ids) . " | Tgl: $dari s/d $sampai\n";
         $debugLog .= "Trace:\n" . $e->getTraceAsString() . "\n";
         $debugLog .= "===========================================\n";
-        @file_put_contents(__DIR__ . '/transaksi-error.log', $debugLog, FILE_APPEND | LOCK_EX);
+        @file_put_contents(sys_get_temp_dir() . '/sipinjam-transaksi-error.log', $debugLog, FILE_APPEND | LOCK_EX);
 
         if ($e->getCode() === 'P0001') {
             $galat = $e->getMessage();
@@ -1051,10 +1068,10 @@ function tandai_notif_dibaca($user_id) {
 // - 'dipinjam' : semua barang yang disetujui berstatus 'dipinjam'.
 
 function ubah_status(int $pid, int $uid, string $dari, string $baru, string $ket = '', ?string $alasan = null): bool {
-    $debugFile = __DIR__ . '/debug-batal.log';
+    $debugFile = sys_get_temp_dir() . '/sipinjam-debug-batal.log';
 
     $tulisLog = function (string $pesan) use ($debugFile) {
-        file_put_contents(
+        @file_put_contents(
             $debugFile,
             date('Y-m-d H:i:s') . ' | ' . $pesan . PHP_EOL,
             FILE_APPEND
