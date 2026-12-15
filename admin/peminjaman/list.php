@@ -163,16 +163,21 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
 }
 .pagination-nav {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: row;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: center;
     gap: .35rem;
+    width: auto;
+    max-width: 100%;
 }
 .pagination-nav a,
 .pagination-nav span {
-    display: inline-flex;
+    display: inline-flex !important;
     align-items: center;
     justify-content: center;
+    flex: 0 0 auto;
+    width: auto !important;
     min-width: 36px;
     height: 36px;
     padding: 0 .65rem;
@@ -183,6 +188,7 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
     font-size: .86rem;
     font-weight: 600;
     text-decoration: none;
+    white-space: nowrap;
     transition: background .15s, border-color .15s, color .15s;
 }
 .pagination-nav a:hover {
