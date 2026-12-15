@@ -72,22 +72,18 @@ nav form.nav-logout button { background: none; padding: .35rem 0; border-radius:
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: .75rem;
   margin-top: 1.15rem;
   padding-top: .9rem;
   border-top: 1px solid var(--garis);
-}
-.pagination-info {
-  color: var(--tinta-2);
-  font-size: .86rem;
-  margin: 0;
 }
 .pagination-nav {
   display: inline-flex;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: .4rem;
 }
 .pagination-nav a,
@@ -585,9 +581,9 @@ a.btn-icon { text-decoration: none; }
 a.btn-icon { text-decoration: none; }
 
 /* tabel moderasi */
-.tabel-moderasi { table-layout: fixed; width: 100%; }
+.tabel-moderasi { table-layout: auto; width: 100%; }
 .tabel-moderasi th,
-.tabel-moderasi td { vertical-align: middle; text-align: left; padding: 12px; }
+.tabel-moderasi td { vertical-align: middle; text-align: left; padding: 12px 10px; }
 .tabel-moderasi th.tengah,
 .tabel-moderasi td.tengah { text-align: center; }
 .tabel-moderasi td small.catatan { display: block; margin-top: 2px; line-height: 1.4; }
@@ -1087,7 +1083,7 @@ a.btn-icon { text-decoration: none; }
 /* ===== Penyesuaian Responsif Layar HP ===== */
 .table-responsive > table:not(.tabel-katalog):not(.kalender):not(.tabel-ringkas):not(.tabel-laporan) { min-width: 500px; }
 .table-responsive > table.tabel-rekap-kat { min-width: 440px; }
-.table-responsive > table.tabel-moderasi { min-width: 680px; }
+.table-responsive > table.tabel-moderasi { min-width: 880px; }
 .table-responsive > table.tabel-barang { min-width: 760px; }
 .tabel-ringkas th:last-child,
 .tabel-ringkas td:last-child { text-align: right; width: 90px; }

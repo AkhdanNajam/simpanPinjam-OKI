@@ -176,9 +176,9 @@ $pgBarang = paginate_array($katalog, 10);
  <div class="table-responsive">
  <table class="tabel-moderasi">
   <colgroup>
-   <col style="width:24%"><col style="width:13%"><col style="width:12%">
-   <col style="width:9%"><col style="width:9%"><col style="width:12%">
-   <col style="width:10%"><col style="width:11%">
+   <col><col style="width:12%"><col style="width:9%">
+   <col style="width:136px"><col style="width:96px"><col style="width:96px">
+   <col style="width:136px"><col style="width:108px">
   </colgroup>
   <thead>
    <tr>
