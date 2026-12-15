@@ -50,8 +50,6 @@ $totalHalaman = max(1, (int) ceil($totalData / $perHalaman));
 $halaman      = max(1, min($totalHalaman, (int) ($_GET['hal'] ?? 1)));
 $offset       = ($halaman - 1) * $perHalaman;
 $halamanRows  = array_slice($tersaring, $offset, $perHalaman);
-$mulaiTampil  = $totalData > 0 ? $offset + 1 : 0;
-$akhirTampil  = min($offset + $perHalaman, $totalData);
 
 $urlHal = static function (int $hal) use ($cari, $status): string {
     $q = [];
@@ -157,21 +155,17 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: .75rem;
     margin-top: 1.15rem;
     padding-top: .9rem;
     border-top: 1px solid var(--garis);
 }
-.pagination-info {
-    color: var(--tinta-2);
-    font-size: .86rem;
-    margin: 0;
-}
 .pagination-nav {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: .35rem;
 }
 .pagination-nav a,
@@ -377,49 +371,41 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
 
     <?php tabel_pinjam($halamanRows, 'semua', $KOND); ?>
 
-    <?php if ($totalData > 0): ?>
+    <?php if ($totalData > 0 && $totalHalaman > 1): ?>
         <div class="pagination-bar">
-            <p class="pagination-info">
-                Menampilkan <?php echo $mulaiTampil; ?>–<?php echo $akhirTampil; ?> dari <?php echo $totalData; ?> peminjaman
-                <?php if ($totalHalaman > 1): ?>
-                    (Halaman <?php echo $halaman; ?> dari <?php echo $totalHalaman; ?>)
+            <nav class="pagination-nav" aria-label="Navigasi halaman peminjaman">
+                <?php if ($halaman > 1): ?>
+                    <a href="<?php echo e($urlHal($halaman - 1)); ?>">&larr; Sebelumnya</a>
+                <?php else: ?>
+                    <span class="nonaktif">&larr; Sebelumnya</span>
                 <?php endif; ?>
-            </p>
-            <?php if ($totalHalaman > 1): ?>
-                <nav class="pagination-nav" aria-label="Navigasi halaman peminjaman">
-                    <?php if ($halaman > 1): ?>
-                        <a href="<?php echo e($urlHal($halaman - 1)); ?>">&larr; Sebelumnya</a>
-                    <?php else: ?>
-                        <span class="nonaktif">&larr; Sebelumnya</span>
-                    <?php endif; ?>
 
-                    <?php
-                    $awalHal  = max(1, $halaman - 2);
-                    $akhirHal = min($totalHalaman, $halaman + 2);
-                    if ($awalHal > 1) {
-                        echo '<a href="' . e($urlHal(1)) . '">1</a>';
-                        if ($awalHal > 2) echo '<span class="nonaktif">&hellip;</span>';
+                <?php
+                $awalHal  = max(1, $halaman - 2);
+                $akhirHal = min($totalHalaman, $halaman + 2);
+                if ($awalHal > 1) {
+                    echo '<a href="' . e($urlHal(1)) . '">1</a>';
+                    if ($awalHal > 2) echo '<span class="nonaktif">&hellip;</span>';
+                }
+                for ($i = $awalHal; $i <= $akhirHal; $i++) {
+                    if ($i === $halaman) {
+                        echo '<span class="aktif" aria-current="page">' . $i . '</span>';
+                    } else {
+                        echo '<a href="' . e($urlHal($i)) . '">' . $i . '</a>';
                     }
-                    for ($i = $awalHal; $i <= $akhirHal; $i++) {
-                        if ($i === $halaman) {
-                            echo '<span class="aktif" aria-current="page">' . $i . '</span>';
-                        } else {
-                            echo '<a href="' . e($urlHal($i)) . '">' . $i . '</a>';
-                        }
-                    }
-                    if ($akhirHal < $totalHalaman) {
-                        if ($akhirHal < $totalHalaman - 1) echo '<span class="nonaktif">&hellip;</span>';
-                        echo '<a href="' . e($urlHal($totalHalaman)) . '">' . $totalHalaman . '</a>';
-                    }
-                    ?>
+                }
+                if ($akhirHal < $totalHalaman) {
+                    if ($akhirHal < $totalHalaman - 1) echo '<span class="nonaktif">&hellip;</span>';
+                    echo '<a href="' . e($urlHal($totalHalaman)) . '">' . $totalHalaman . '</a>';
+                }
+                ?>
 
-                    <?php if ($halaman < $totalHalaman): ?>
-                        <a href="<?php echo e($urlHal($halaman + 1)); ?>">Berikutnya &rarr;</a>
-                    <?php else: ?>
-                        <span class="nonaktif">Berikutnya &rarr;</span>
-                    <?php endif; ?>
-                </nav>
-            <?php endif; ?>
+                <?php if ($halaman < $totalHalaman): ?>
+                    <a href="<?php echo e($urlHal($halaman + 1)); ?>">Berikutnya &rarr;</a>
+                <?php else: ?>
+                    <span class="nonaktif">Berikutnya &rarr;</span>
+                <?php endif; ?>
+            </nav>
         </div>
     <?php endif; ?>
 </section>
