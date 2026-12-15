@@ -19,6 +19,7 @@ $f = ['q' => get_str('q'), 'kategori' => (int)get_str('kategori'), 'jenis' => $j
 // Katalog hanya menampilkan barang OKI lain; barang milik sendiri ada di menu Barang Saya.
 if ($oki) $f['kecuali_org'] = (int)$user['org'];
 $katalog = cari_barang($f, !$admin);
+$pgKatalog = paginate_array($katalog, 10);
 $rentang = $dari === $sampai ? tgl_id($dari) : tgl_id($dari) . ' – ' . tgl_id($sampai);
 $colspanKosong = $admin ? 8 : 7;
 ?>
@@ -65,7 +66,7 @@ $colspanKosong = $admin ? 8 : 7;
   <div class="filter-cek"><label><input type="checkbox" name="ada" value="1" <?php echo $f['ada'] ? 'checked' : ''; ?>> Hanya yang tersedia</label></div>
  </form>
 
- <p class="catatan">Menampilkan <?php echo count($katalog); ?> unit barang. Ketersediaan dihitung untuk <?php echo e($rentang); ?>.<?php if ($oki): ?> Barang milik OKI Anda tidak ditampilkan di sini, lihat di menu <a href="<?php echo $base; ?>oki/barang/saya.php">Barang Saya</a>.<?php endif; ?><?php if (!$user): ?> <a href="../login.php">Login</a> untuk mengajukan peminjaman.<?php endif; ?></p>
+ <p class="catatan">Total <?php echo $pgKatalog['total']; ?> unit barang. Ketersediaan dihitung untuk <?php echo e($rentang); ?>.<?php if ($oki): ?> Barang milik OKI Anda tidak ditampilkan di sini, lihat di menu <a href="<?php echo $base; ?>oki/barang/saya.php">Barang Saya</a>.<?php endif; ?><?php if (!$user): ?> <a href="../login.php">Login</a> untuk mengajukan peminjaman.<?php endif; ?></p>
 
  <div class="table-responsive">
  <table class="tabel-katalog">
@@ -92,9 +93,9 @@ $colspanKosong = $admin ? 8 : 7;
    </tr>
   </thead>
   <tbody>
-  <?php if (empty($katalog)): ?>
+  <?php if (empty($pgKatalog['rows'])): ?>
    <tr class="baris-kosong"><td colspan="<?php echo $colspanKosong; ?>">Tidak ada barang yang cocok.</td></tr>
-  <?php else: foreach ($katalog as $b): ?>
+  <?php else: foreach ($pgKatalog['rows'] as $b): ?>
    <?php
     // Setiap baris = satu unit fisik. 'tersedia' (0/1) sudah memperhitungkan status unit dan jadwal pada rentang tanggal.
     $aktif = $b['status'] !== 'nonaktif';
@@ -149,6 +150,7 @@ $colspanKosong = $admin ? 8 : 7;
   </tbody>
  </table>
  </div>
+ <?php echo render_pagination($pgKatalog, 'unit barang'); ?>
 </section>
 <style>
 /* Menu aksi titik tiga (dropdown posisi fixed agar tidak terpotong oleh .table-responsive) */

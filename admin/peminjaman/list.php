@@ -44,22 +44,7 @@ $tersaring  = array_values(array_filter($semua, function ($p) use ($cari_lower, 
 }));
 
 // Pagination: tampilkan 10 peminjaman terbaru per halaman
-$perHalaman   = 10;
-$totalData    = count($tersaring);
-$totalHalaman = max(1, (int) ceil($totalData / $perHalaman));
-$halaman      = max(1, min($totalHalaman, (int) ($_GET['hal'] ?? 1)));
-$offset       = ($halaman - 1) * $perHalaman;
-$halamanRows  = array_slice($tersaring, $offset, $perHalaman);
-$mulaiTampil  = $totalData > 0 ? $offset + 1 : 0;
-$akhirTampil  = min($offset + $perHalaman, $totalData);
-
-$urlHal = static function (int $hal) use ($cari, $status): string {
-    $q = [];
-    if ($cari !== '')   $q['q']      = $cari;
-    if ($status !== '') $q['status'] = $status;
-    if ($hal > 1)       $q['hal']    = $hal;
-    return 'list.php' . ($q ? '?' . http_build_query($q) : '');
-};
+$pgPinjam = paginate_array($tersaring, 10);
 
 // Fungsi tabel peminjaman
 function tabel_pinjam(array $rows, string $mode, array $KOND): void
@@ -153,75 +138,6 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
 ?>
 <style>
 .tabel-admin-pinjam td small.catatan { display: block; margin-top: 2px; line-height: 1.35; }
-.pagination-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem;
-    margin-top: 1.15rem;
-    padding-top: .9rem;
-    border-top: 1px solid var(--garis);
-}
-.pagination-info {
-    color: var(--tinta-2);
-    font-size: .86rem;
-    margin: 0;
-}
-.pagination-nav {
-    display: inline-flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .4rem;
-}
-.pagination-nav a,
-.pagination-nav span {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 36px;
-    height: 36px;
-    padding: 0 .75rem;
-    border-radius: 8px;
-    border: 1px solid #cbd5e1;
-    background: #fff;
-    color: var(--tinta);
-    font-size: .86rem;
-    font-weight: 600;
-    text-decoration: none;
-    white-space: nowrap;
-    transition: background .15s, border-color .15s, color .15s;
-}
-.pagination-nav a:hover {
-    background: var(--biru-muda);
-    border-color: var(--biru);
-    color: var(--biru-tua);
-    text-decoration: none;
-}
-.pagination-nav .aktif {
-    background: var(--biru);
-    border-color: var(--biru);
-    color: #fff;
-    cursor: default;
-}
-.pagination-nav .nonaktif {
-    background: #f8fafc;
-    color: #94a3b8;
-    border-color: #e2e8f0;
-    cursor: not-allowed;
-    pointer-events: none;
-}
-@media (max-width: 600px) {
-    .pagination-bar {
-        flex-direction: column;
-        align-items: stretch;
-        text-align: center;
-    }
-    .pagination-nav {
-        justify-content: center;
-    }
-}
 
 @media (max-width: 700px) {
     .filter-admin-pinjam > div {
@@ -387,56 +303,11 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
 
     <h3>
         Daftar Peminjaman
-        (<?php echo $totalData; ?> dari <?php echo count($semua); ?>)
+        (<?php echo $pgPinjam['total']; ?> dari <?php echo count($semua); ?>)
     </h3>
 
-    <?php tabel_pinjam($halamanRows, 'semua', $KOND); ?>
-
-    <?php if ($totalData > 0): ?>
-        <div class="pagination-bar">
-            <p class="pagination-info">
-                Menampilkan <?php echo $mulaiTampil; ?>–<?php echo $akhirTampil; ?> dari <?php echo $totalData; ?> peminjaman
-                <?php if ($totalHalaman > 1): ?>
-                    (Halaman <?php echo $halaman; ?> dari <?php echo $totalHalaman; ?>)
-                <?php endif; ?>
-            </p>
-            <?php if ($totalHalaman > 1): ?>
-                <div class="pagination-nav" role="navigation" aria-label="Navigasi halaman peminjaman">
-                    <?php if ($halaman > 1): ?>
-                        <a href="<?php echo e($urlHal($halaman - 1)); ?>">&larr; Sebelumnya</a>
-                    <?php else: ?>
-                        <span class="nonaktif">&larr; Sebelumnya</span>
-                    <?php endif; ?>
-
-                    <?php
-                    $awalHal  = max(1, $halaman - 2);
-                    $akhirHal = min($totalHalaman, $halaman + 2);
-                    if ($awalHal > 1) {
-                        echo '<a href="' . e($urlHal(1)) . '">1</a>';
-                        if ($awalHal > 2) echo '<span class="nonaktif">&hellip;</span>';
-                    }
-                    for ($i = $awalHal; $i <= $akhirHal; $i++) {
-                        if ($i === $halaman) {
-                            echo '<span class="aktif" aria-current="page">' . $i . '</span>';
-                        } else {
-                            echo '<a href="' . e($urlHal($i)) . '">' . $i . '</a>';
-                        }
-                    }
-                    if ($akhirHal < $totalHalaman) {
-                        if ($akhirHal < $totalHalaman - 1) echo '<span class="nonaktif">&hellip;</span>';
-                        echo '<a href="' . e($urlHal($totalHalaman)) . '">' . $totalHalaman . '</a>';
-                    }
-                    ?>
-
-                    <?php if ($halaman < $totalHalaman): ?>
-                        <a href="<?php echo e($urlHal($halaman + 1)); ?>">Berikutnya &rarr;</a>
-                    <?php else: ?>
-                        <span class="nonaktif">Berikutnya &rarr;</span>
-                    <?php endif; ?>
-                </div>
-            <?php endif; ?>
-        </div>
-    <?php endif; ?>
+    <?php tabel_pinjam($pgPinjam['rows'], 'semua', $KOND); ?>
+    <?php echo render_pagination($pgPinjam, 'peminjaman'); ?>
 </section>
 
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

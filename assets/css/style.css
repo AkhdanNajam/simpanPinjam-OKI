@@ -68,6 +68,75 @@ nav form.nav-logout button { background: none; padding: .35rem 0; border-radius:
 
 /* ===== Tabel ===== */
 .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+.pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-top: 1.15rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--garis);
+}
+.pagination-info {
+  color: var(--tinta-2);
+  font-size: .86rem;
+  margin: 0;
+}
+.pagination-nav {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+.pagination-nav a,
+.pagination-nav span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 .75rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: var(--tinta);
+  font-size: .86rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.pagination-nav a:hover {
+  background: var(--biru-muda);
+  border-color: var(--biru);
+  color: var(--biru-tua);
+  text-decoration: none;
+}
+.pagination-nav .aktif {
+  background: var(--biru);
+  border-color: var(--biru);
+  color: #fff;
+  cursor: default;
+}
+.pagination-nav .nonaktif {
+  background: #f8fafc;
+  color: #94a3b8;
+  border-color: #e2e8f0;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .pagination-bar {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+  .pagination-nav {
+    justify-content: center;
+  }
+}
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: .7rem .75rem; border-bottom: 1px solid var(--garis); vertical-align: top; }
 th { font-size: .82rem; font-weight: 700; color: var(--tinta-2); border-bottom: 2px solid #c5cdda; white-space: nowrap; }

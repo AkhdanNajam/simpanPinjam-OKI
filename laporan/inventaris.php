@@ -75,6 +75,7 @@ $page_title = "Laporan Inventaris Aktif";
 $wajib_login = ['admin', 'oki'];
 include __DIR__ . '/../includes/header.php';
 $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
+$pgInv = paginate_array($rows, 10);
 ?>
 <style>
 .st-terjadwal, .st-pemeliharaan { background: #fff1c2; color: #6e4d00; }
@@ -143,16 +144,16 @@ $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
             </tr>
         </thead>
         <tbody>
-            <?php if (!$rows): ?>
+            <?php if (!$pgInv['rows']): ?>
                 <tr class="baris-kosong">
                     <td colspan="<?php echo $admin ? 11 : 9; ?>">
                         Tidak ada barang aktif.
                     </td>
                 </tr>
             <?php else: ?>
-                <?php foreach ($rows as $i => $r): ?>
+                <?php foreach ($pgInv['rows'] as $i => $r): ?>
                     <tr>
-                        <td data-label="#"><?php echo $i + 1; ?></td>
+                        <td data-label="#"><?php echo $pgInv['mulai'] + $i; ?></td>
 
                         <?php if ($admin): ?>
                             <td data-label="OKI"><span><?php echo e($r['org_nama'] ?? '-'); ?></span></td>
@@ -176,6 +177,7 @@ $qs = http_build_query(['jenis' => $jenis, 'kategori' => $kat]);
         </tbody>
     </table>
  </div>
+ <?php echo render_pagination($pgInv, 'unit barang'); ?>
 
  <p class="catatan">
     Dicetak <?php echo date('d/m/Y H:i'); ?> oleh <?php echo e($user['nama']); ?>.

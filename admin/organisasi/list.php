@@ -4,7 +4,16 @@ $wajib_login = ['admin'];
 include __DIR__ . '/../../includes/header.php';
 $flash = get_flash();
 $admin = true;
+$cari = get_str('q');
 $daftar = daftar_org(false);   // semua OKI, termasuk yang belum terverifikasi
+if ($cari !== '') {
+    $qLow = strtolower($cari);
+    $daftar = array_values(array_filter($daftar, static function ($o) use ($qLow) {
+        $teks = strtolower(($o['nama'] ?? '') . ' ' . ($o['jenis'] ?? '') . ' ' . ($o['email'] ?? '') . ' ' . ($o['kontak'] ?? ''));
+        return strpos($teks, $qLow) !== false;
+    }));
+}
+$pgOki = paginate_array($daftar, 10);
 function aksi_oki(string $aksi, int $id, string $label, string $icon, string $kelas = '', string $konfirmasi = '', string $extra = ''): void {
     echo '<form method="post" action="proses_aksi.php" class="inline"' . ($konfirmasi !== '' ? ' data-konfirmasi="' . e($konfirmasi) . '"' : '') . '>' . csrf_field()
         . '<input type="hidden" name="aksi" value="' . e($aksi) . '"><input type="hidden" name="id" value="' . $id . '">'
@@ -22,6 +31,15 @@ function aksi_oki(string $aksi, int $id, string $label, string $icon, string $ke
     margin-bottom: 14px;
 }
 .bar-admin-oki h2 { margin: 0; }
+.search-oki-row {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+.search-oki-row input {
+    flex: 1;
+    min-width: 0;
+}
 
 @media (max-width: 700px) {
     .bar-admin-oki {
@@ -41,7 +59,7 @@ function aksi_oki(string $aksi, int $id, string $label, string $icon, string $ke
     .tabel-oki tbody tr,
     .tabel-oki tbody td { display: block; }
 
-    .tabel-oki tbody tr {
+    .tabel-oki tbody tr:not(.baris-kosong) {
         display: flex;
         flex-direction: column;
         margin-bottom: .9rem;
@@ -50,6 +68,13 @@ function aksi_oki(string $aksi, int $id, string $label, string $icon, string $ke
         border-radius: 12px;
         background: #fff;
         box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+    }
+    .tabel-oki tbody tr.baris-kosong td {
+        display: block;
+        border-top: 0;
+        padding: 1rem 0;
+        text-align: center !important;
+        color: var(--tinta-2);
     }
     .tabel-oki tbody td {
         display: grid;
@@ -126,17 +151,25 @@ function aksi_oki(string $aksi, int $id, string $label, string $icon, string $ke
  <?php if ($flash): ?>
  <p class="flash flash-<?php echo e($flash['type']); ?>"><?php echo e($flash['pesan']); ?></p>
  <?php endif; ?>
- <div class="search-box">
+ <form method="get" action="list.php" class="search-box">
  <label for="search-input">Cari Nama OKI</label>
- <input type="text" id="search-input" placeholder="Ketik nama organisasi...">
+ <div class="search-oki-row">
+  <input type="text" id="search-input" name="q" value="<?php echo e($cari); ?>" placeholder="Ketik nama organisasi...">
+  <button type="submit" class="btn-icon btn-cari" title="Cari" aria-label="Cari"><i class="bi bi-search"></i></button>
+  <?php if ($cari !== ''): ?>
+  <a href="list.php" class="btn-icon btn-reset" title="Reset" aria-label="Reset"><i class="bi bi-arrow-counterclockwise"></i></a>
+  <?php endif; ?>
  </div>
+ </form>
  <div class="table-responsive">
  <table class="tabel-oki">
  <thead>
  <tr><th>Nama</th><th>Jenis</th><th>Kontak</th><?php if ($admin): ?><th>Email</th><th>Verifikasi</th><th>Akun</th><th>Aksi</th><?php endif; ?></tr>
  </thead>
  <tbody>
- <?php foreach ($daftar as $o): $a = $o['akun_id'] ? $o : null; ?>
+ <?php if (empty($pgOki['rows'])): ?>
+ <tr class="baris-kosong"><td colspan="<?php echo $admin ? 7 : 3; ?>">Tidak ada OKI yang cocok.</td></tr>
+ <?php else: foreach ($pgOki['rows'] as $o): $a = $o['akun_id'] ? $o : null; ?>
  <tr>
  <td data-label="Nama"><?php echo e($o['nama']); ?></td>
  <td data-label="Jenis"><span><?php echo e($o['jenis']); ?></span></td>
@@ -154,9 +187,10 @@ aksi_oki('hapus', (int)$o['id'], 'Hapus', 'bi-trash', 'btn-hapus', 'Hapus OKI in
 </td>
  <?php endif; ?>
  </tr>
- <?php endforeach; ?>
+ <?php endforeach; endif; ?>
  </tbody>
  </table>
  </div>
+ <?php echo render_pagination($pgOki, 'OKI'); ?>
  </section>
 <?php include __DIR__ . '/../../includes/footer.php'; ?>

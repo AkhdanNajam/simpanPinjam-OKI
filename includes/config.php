@@ -80,3 +80,80 @@ function kirim_csv(string $namaFile, array $header, array $rows): void {
     fclose($out);
     exit;
 }
+
+/* ---------- pagination ---------- */
+// Potong array $rows menjadi maksimal $perHal baris per halaman (default 10).
+function paginate_array(array $rows, int $perHal = 10, string $param = 'hal'): array {
+    $perHal   = max(1, $perHal);
+    $total    = count($rows);
+    $totalHal = max(1, (int)ceil($total / $perHal));
+    $hal      = max(1, min($totalHal, (int)($_GET[$param] ?? 1)));
+    $offset   = ($hal - 1) * $perHal;
+
+    return [
+        'rows'      => array_slice($rows, $offset, $perHal),
+        'total'     => $total,
+        'hal'       => $hal,
+        'total_hal' => $totalHal,
+        'mulai'     => $total > 0 ? $offset + 1 : 0,
+        'akhir'     => min($offset + $perHal, $total),
+        'param'     => $param,
+    ];
+}
+
+// Render navigasi pagination horizontal (mempertahankan parameter filter GET lainnya).
+function render_pagination(array $pg, string $label = 'data', ?array $query = null): string {
+    $total = (int)($pg['total'] ?? 0);
+    if ($total <= 0) return '';
+
+    $param     = (string)($pg['param'] ?? 'hal');
+    $hal       = (int)($pg['hal'] ?? 1);
+    $totalHal  = (int)($pg['total_hal'] ?? 1);
+    $baseQuery = $query ?? $_GET;
+    unset($baseQuery[$param]);
+    $basePath  = strtok((string)($_SERVER['REQUEST_URI'] ?? ''), '?') ?: basename((string)($_SERVER['SCRIPT_NAME'] ?? ''));
+
+    $urlHal = static function (int $h) use ($baseQuery, $param, $basePath): string {
+        $q = $baseQuery;
+        if ($h > 1) $q[$param] = $h;
+        $qs = http_build_query($q);
+        return $qs !== '' ? ('?' . $qs) : $basePath;
+    };
+
+    $out  = '<div class="pagination-bar no-print">';
+    $out .= '<p class="pagination-info">Menampilkan ' . (int)$pg['mulai'] . '–' . (int)$pg['akhir']
+          . ' dari ' . $total . ' ' . e($label)
+          . ($totalHal > 1 ? ' (Halaman ' . $hal . ' dari ' . $totalHal . ')' : '')
+          . '</p>';
+
+    if ($totalHal > 1) {
+        $out .= '<div class="pagination-nav" role="navigation" aria-label="Navigasi halaman ' . e($label) . '">';
+        $out .= $hal > 1
+            ? '<a href="' . e($urlHal($hal - 1)) . '">&larr; Sebelumnya</a>'
+            : '<span class="nonaktif">&larr; Sebelumnya</span>';
+
+        $awal  = max(1, $hal - 2);
+        $akhir = min($totalHal, $hal + 2);
+        if ($awal > 1) {
+            $out .= '<a href="' . e($urlHal(1)) . '">1</a>';
+            if ($awal > 2) $out .= '<span class="nonaktif">&hellip;</span>';
+        }
+        for ($i = $awal; $i <= $akhir; $i++) {
+            $out .= $i === $hal
+                ? '<span class="aktif" aria-current="page">' . $i . '</span>'
+                : '<a href="' . e($urlHal($i)) . '">' . $i . '</a>';
+        }
+        if ($akhir < $totalHal) {
+            if ($akhir < $totalHal - 1) $out .= '<span class="nonaktif">&hellip;</span>';
+            $out .= '<a href="' . e($urlHal($totalHal)) . '">' . $totalHal . '</a>';
+        }
+
+        $out .= $hal < $totalHal
+            ? '<a href="' . e($urlHal($hal + 1)) . '">Berikutnya &rarr;</a>'
+            : '<span class="nonaktif">Berikutnya &rarr;</span>';
+        $out .= '</div>';
+    }
+
+    $out .= '</div>';
+    return $out;
+}

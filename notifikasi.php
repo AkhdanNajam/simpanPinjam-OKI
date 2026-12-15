@@ -3,6 +3,7 @@ $page_title = "Notifikasi";
 $wajib_login = ['oki'];
 include __DIR__ . '/includes/header.php';
 $mine = daftar_notifikasi($user['id']);
+$pgNotif = paginate_array($mine, 10);
 ?>
 <style>
 /* Seluruh baris notifikasi bisa diklik */
@@ -19,7 +20,7 @@ $mine = daftar_notifikasi($user['id']);
         <p>Belum ada notifikasi.</p>
     <?php else: ?>
         <ul class="notif">
-            <?php foreach ($mine as $n): ?>
+            <?php foreach ($pgNotif['rows'] as $n): ?>
                 <?php $pid = (int)($n['pid'] ?? 0); ?>
                 <li class="<?php echo $n['dibaca'] ? '' : 'baru'; ?>">
                     <?php if ($pid > 0): ?>
@@ -35,6 +36,7 @@ $mine = daftar_notifikasi($user['id']);
                 </li>
             <?php endforeach; ?>
         </ul>
+        <?php echo render_pagination($pgNotif, 'notifikasi'); ?>
     <?php endif; ?>
 </section>
 <?php

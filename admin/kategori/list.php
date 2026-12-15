@@ -5,6 +5,7 @@ include __DIR__ . '/../../includes/header.php';
 $flash = get_flash();
 $old = $_SESSION['old'] ?? []; unset($_SESSION['old']);
 $daftar = kategori_dengan_jumlah();
+$pgKat = paginate_array($daftar, 10);
 ?>
 <style>
 @media (max-width: 700px) {
@@ -32,7 +33,7 @@ $daftar = kategori_dengan_jumlah();
     .tabel-kategori tbody tr,
     .tabel-kategori tbody td { display: block; }
 
-    .tabel-kategori tbody tr {
+    .tabel-kategori tbody tr:not(.baris-kosong) {
         display: flex;
         flex-direction: column;
         margin-bottom: .85rem;
@@ -41,6 +42,13 @@ $daftar = kategori_dengan_jumlah();
         border-radius: 12px;
         background: #fff;
         box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+    }
+    .tabel-kategori tbody tr.baris-kosong td {
+        display: block;
+        border-top: 0;
+        padding: 1rem 0 !important;
+        text-align: center !important;
+        color: var(--tinta-2);
     }
     .tabel-kategori tbody td {
         display: grid;
@@ -133,7 +141,9 @@ $daftar = kategori_dengan_jumlah();
  <colgroup><col style="width:8%"><col style="width:50%"><col style="width:20%"><col style="width:22%"></colgroup>
  <thead><tr><th>#</th><th>Nama Kategori</th><th class="tengah">Jumlah Barang</th><th>Aksi</th></tr></thead>
  <tbody>
- <?php foreach ($daftar as $k): ?>
+ <?php if (empty($pgKat['rows'])): ?>
+ <tr class="baris-kosong"><td colspan="4">Belum ada kategori barang.</td></tr>
+ <?php else: foreach ($pgKat['rows'] as $k): ?>
  <tr>
  <td data-label="ID"><span>#<?php echo (int)$k['id']; ?></span></td>
  <td data-label="Nama Kategori">
@@ -153,9 +163,10 @@ $daftar = kategori_dengan_jumlah();
  <?php else: ?><small class="catatan">Dipakai oleh barang</small><?php endif; ?>
  </td>
  </tr>
- <?php endforeach; ?>
+ <?php endforeach; endif; ?>
  </tbody>
  </table>
  </div>
+ <?php echo render_pagination($pgKat, 'kategori'); ?>
  </section>
 <?php include __DIR__ . '/../../includes/footer.php'; ?>

@@ -14,6 +14,7 @@ if (!in_array($jenis, $JENIS_OKI, true)) $jenis = '';
 $f = ['q' => get_str('q'), 'kategori' => (int)get_str('kategori'), 'jenis' => $jenis,
       'dari' => $dari, 'sampai' => $sampai, 'ada' => get_str('ada') === '1'];
 $katalog = cari_barang($f, false);   // admin melihat semua barang, termasuk yang nonaktif
+$pgBarang = paginate_array($katalog, 10);
 ?>
 <style>
 @media (max-width: 700px) {
@@ -171,7 +172,7 @@ $katalog = cari_barang($f, false);   // admin melihat semua barang, termasuk yan
   </div>
  </form>
 
- <p class="catatan">Menampilkan <?php echo count($katalog); ?> barang.</p>
+ <p class="catatan">Total <?php echo $pgBarang['total']; ?> barang.</p>
  <div class="table-responsive">
  <table class="tabel-moderasi">
   <colgroup>
@@ -187,9 +188,9 @@ $katalog = cari_barang($f, false);   // admin melihat semua barang, termasuk yan
    </tr>
   </thead>
   <tbody>
-  <?php if (empty($katalog)): ?>
+  <?php if (empty($pgBarang['rows'])): ?>
    <tr class="baris-kosong"><td colspan="8">Tidak ada barang yang cocok.</td></tr>
-  <?php else: foreach ($katalog as $b): ?>
+  <?php else: foreach ($pgBarang['rows'] as $b): ?>
    <?php
     $aktif = $b['status'] !== 'nonaktif';
     $bisa = (int)$b['tersedia'] === 1;
@@ -223,5 +224,6 @@ $katalog = cari_barang($f, false);   // admin melihat semua barang, termasuk yan
   </tbody>
  </table>
  </div>
+ <?php echo render_pagination($pgBarang, 'barang'); ?>
 </section>
 <?php include __DIR__ . '/../../includes/footer.php'; ?>

@@ -39,6 +39,7 @@ $page_title = "Laporan Riwayat Peminjaman";
 $wajib_login = ['admin', 'oki'];
 include __DIR__ . '/../includes/header.php';
 $qs = http_build_query(['bulan' => $bulan, 'jenis' => $jenis, 'kategori' => $kat]);
+$pgLaporan = paginate_array($rows, 10);
 ?>
  <section>
  <h2>Laporan Riwayat Peminjaman Bulanan</h2>
@@ -100,9 +101,9 @@ $qs = http_build_query(['bulan' => $bulan, 'jenis' => $jenis, 'kategori' => $kat
  <table class="tabel-peminjaman tabel-laporan">
  <thead><tr><th>#</th><th>Tanggal</th><th>Barang</th><th>Peminjam</th><th>Pemilik</th><th>Keperluan</th><th>Kembali</th><th>Status</th></tr></thead>
  <tbody>
- <?php if (!$rows): ?>
+ <?php if (!$pgLaporan['rows']): ?>
  <tr class="baris-kosong"><td colspan="8">Tidak ada peminjaman pada periode ini.</td></tr>
- <?php else: foreach ($rows as $r): ?>
+ <?php else: foreach ($pgLaporan['rows'] as $r): ?>
  <tr>
  <td data-label="#"><?php echo (int)$r['id']; ?></td>
  <td data-label="Tanggal"><span><?php echo tgl_id($r['tgl_pinjam']); ?> – <?php echo tgl_id($r['tgl_rencana']); ?></span></td>
@@ -117,6 +118,7 @@ $qs = http_build_query(['bulan' => $bulan, 'jenis' => $jenis, 'kategori' => $kat
  </tbody>
  </table>
  </div>
+ <?php echo render_pagination($pgLaporan, 'peminjaman'); ?>
  <p class="catatan">Dicetak <?php echo date('d/m/Y H:i'); ?> oleh <?php echo e($user['nama']); ?>.</p>
  </section>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

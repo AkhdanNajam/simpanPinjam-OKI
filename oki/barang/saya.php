@@ -5,6 +5,7 @@ include __DIR__ . '/../../includes/header.php';
 
 $flash = get_flash();
 $milik = barang_milik($user['org']);
+$pgMilik = paginate_array($milik, 10);
 ?>
 
 <style>
@@ -230,7 +231,7 @@ $milik = barang_milik($user['org']);
             </thead>
 
             <tbody>
-                <?php if (empty($milik)): ?>
+                <?php if (empty($pgMilik['rows'])): ?>
                     <tr class="baris-kosong">
                         <td colspan="8">
                             Belum ada barang. Silakan tambah lewat menu Tambah Barang.
@@ -238,7 +239,7 @@ $milik = barang_milik($user['org']);
                     </tr>
 
                 <?php else: ?>
-                    <?php foreach ($milik as $b): ?>
+                    <?php foreach ($pgMilik['rows'] as $b): ?>
                         <?php
                         // status unit: tersedia / dipinjam / pemeliharaan / nonaktif
                         $aktif = $b['status'] !== 'nonaktif';
@@ -304,6 +305,7 @@ $milik = barang_milik($user['org']);
             </tbody>
         </table>
     </div>
+    <?php echo render_pagination($pgMilik, 'barang'); ?>
 </section>
 
 <script>
