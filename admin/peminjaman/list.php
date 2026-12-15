@@ -151,24 +151,25 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
 ?>
 <style>
 .tabel-admin-pinjam td small.catatan { display: block; margin-top: 2px; line-height: 1.35; }
-.pagination-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
+section > .pagination-bar {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
     gap: .75rem;
     margin-top: 1.15rem;
     padding-top: .9rem;
     border-top: 1px solid var(--garis);
 }
-.pagination-nav {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: center;
+section > .pagination-bar > nav.pagination-nav {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
     gap: .35rem;
-    width: auto;
+    width: auto !important;
     max-width: 100%;
 }
 .pagination-nav a,
