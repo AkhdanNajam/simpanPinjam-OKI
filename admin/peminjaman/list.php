@@ -401,10 +401,10 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
                 ?>
 
                 <?php if ($halaman < $totalHalaman): ?>
-                    <a href="<?php echo e($urlHal($halaman + 1)); ?>">Berikutnya &rarr;</a>
-                <?php else: ?>
-                    <span class="nonaktif">Berikutnya &rarr;</span>
-                <?php endif; ?>
+    <a href="<?php echo e($urlHal($halaman + 1)); ?>" class="btn-berikutnya">Berikutnya &rarr;</a>
+<?php else: ?>
+    <span class="nonaktif btn-berikutnya">Berikutnya &rarr;</span>
+<?php endif; ?>
             </nav>
         </div>
     <?php endif; ?>
