@@ -1,6 +1,6 @@
 <?php
 $page_title = "Notifikasi";
-$wajib_login = [];
+$wajib_login = ['oki'];
 include __DIR__ . '/includes/header.php';
 $mine = daftar_notifikasi($user['id']);
 ?>

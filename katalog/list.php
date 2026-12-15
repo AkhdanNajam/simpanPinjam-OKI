@@ -31,7 +31,7 @@ $colspanKosong = $admin ? 8 : 7;
  <p class="flash flash-<?php echo e($flash['type']); ?>"><?php echo e($flash['pesan']); ?></p>
  <?php endif; ?>
 
- <form method="get" action="list.php" class="filter-bar">
+ <form method="get" action="list.php" class="filter-bar filter-katalog">
   <div><label for="q">Nama / kode / deskripsi</label>
   <input type="text" id="q" name="q" value="<?php echo e($f['q']); ?>" placeholder="mis. proyektor atau HMTI-PRY-001"></div>
 
@@ -176,37 +176,77 @@ $colspanKosong = $admin ? 8 : 7;
 .menu-titik-list button:hover { background: #f1f5f9; }
 .tabel-katalog td code { white-space: nowrap; }
 
+/* Filter-bar katalog: semua kotak seragam ukuran & tinggi */
+.filter-bar.filter-katalog {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .85rem 1rem;
+    align-items: end;
+}
+.filter-bar.filter-katalog > div {
+    min-width: 0;
+}
+.filter-bar.filter-katalog input:not([type="checkbox"]),
+.filter-bar.filter-katalog select {
+    width: 100%;
+    height: 44px;
+    box-sizing: border-box;
+}
+.filter-bar.filter-katalog .filter-aksi {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    width: 100%;
+}
+.filter-bar.filter-katalog .btn-cari {
+    flex: 1;
+    width: auto;
+    height: 44px;
+    gap: 6px;
+    padding: 0 1rem;
+    font-weight: 600;
+}
+.filter-bar.filter-katalog .btn-cari::after {
+    content: "Cari Barang";
+    font-size: .9rem;
+}
+.filter-bar.filter-katalog .btn-reset {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+}
+.filter-bar.filter-katalog .filter-cek {
+    grid-column: 1 / -1;
+    height: auto;
+    padding-top: .1rem;
+}
+
 @media (max-width: 700px) {
+    .filter-bar.filter-katalog {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .7rem;
+    }
+    .filter-bar.filter-katalog > div:first-child {
+        grid-column: 1 / -1;
+    }
     /* Filter katalog rapi di layar HP */
-    .filter-bar .filter-cek {
+    .filter-bar.filter-katalog .filter-cek {
         order: 6;
         height: auto;
         padding: .15rem 0;
     }
-    .filter-bar .filter-aksi {
+    .filter-bar.filter-katalog .filter-aksi {
         order: 7;
         grid-column: 1 / -1;
         display: flex;
         width: 100%;
         gap: .5rem;
     }
-    .filter-bar .btn-cari {
-        flex: 1;
-        width: auto;
-        height: 42px;
-        gap: 6px;
-        padding: 0 1rem;
-        font-size: .92rem;
-        font-weight: 600;
+    .filter-bar.filter-katalog .btn-cari {
+        height: 44px;
     }
-    .filter-bar .btn-cari::after {
-        content: "Cari Barang";
-        font-size: .9rem;
-    }
-    .filter-bar .btn-reset {
-        flex: 0 0 44px;
-        width: 44px;
-        height: 42px;
+    .filter-bar.filter-katalog .btn-reset {
+        height: 44px;
     }
 
     /* Kartu barang mobile */

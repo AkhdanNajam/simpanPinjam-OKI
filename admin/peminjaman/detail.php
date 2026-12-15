@@ -64,6 +64,13 @@ $posisi = array_search($status, $urutan_status, true);
     margin: 0;
 }
 
+.admin-detail-judul {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
 .admin-detail-card {
     background: var(--card-bg, #fff);
     border: 1px solid #e2e8f0;
@@ -199,12 +206,10 @@ $posisi = array_search($status, $urutan_status, true);
 <section class="admin-detail">
 
     <div class="admin-detail-header">
-        <div>
+        <div class="admin-detail-judul">
             <h2>Detail Peminjaman #<?php echo (int)$p['id']; ?></h2>
-            <p><?php echo badge(status_tampil($p)); ?></p>
+            <?php echo badge(status_tampil($p)); ?>
         </div>
-
-        <a href="list.php" class="btn">&larr; Kembali</a>
     </div>
 
     <?php if (in_array($status, ['ditolak', 'dibatalkan'], true)): ?>
@@ -420,7 +425,7 @@ $posisi = array_search($status, $urutan_status, true);
         <?php endif; ?>
     </div>
 
-    <a href="list.php" class="btn">&larr; Kembali ke Daftar Peminjaman</a>
+    <a href="list.php" class="btn">&larr; Kembali</a>
 
 </section>
 

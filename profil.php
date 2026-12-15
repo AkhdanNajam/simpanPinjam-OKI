@@ -9,7 +9,10 @@ $org = $oki ? get_org($user['org']) : null;
 $pengurus = nama_pengurus($user['id']);
 ?>
  <section>
- <h2>Profil</h2>
+ <div class="judul-bar">
+  <h2>Profil</h2>
+  <a href="<?php echo $base . ($user['role'] === 'admin' ? 'admin/index.php' : 'oki/index.php'); ?>" class="btn btn-outline">&larr; Kembali</a>
+ </div>
  <?php if ($flash): ?>
  <p class="flash flash-<?php echo e($flash['type']); ?>"><?php echo e($flash['pesan']); ?></p>
  <?php endif; ?>

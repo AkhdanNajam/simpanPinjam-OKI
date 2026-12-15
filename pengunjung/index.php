@@ -8,6 +8,7 @@ if (user_now()) redirect('../index.php');
 
 $page_title = 'Beranda Pengunjung';
 $page_css = 'assets/css/beranda.css';
+$sembunyikan_header = true;
 include __DIR__ . '/../includes/header.php';
 ?>
 

@@ -34,6 +34,7 @@ $milik = barang_milik($user['org']);
 .menu-titik-list button:hover { background: #f1f5f9; }
 .menu-titik-list .menu-nonaktif { color: #94a3b8; cursor: not-allowed; }
 .tabel-barang td small.catatan { display: block; margin-top: 2px; line-height: 1.35; }
+.tabel-barang td code { white-space: nowrap; }
 
 @media (max-width: 700px) {
     .bar-barang-saya {
@@ -107,7 +108,8 @@ $milik = barang_milik($user['org']);
         margin-top: .2rem;
     }
     .tabel-barang tbody td[data-label="Kode"] { order: -2; }
-    .tabel-barang tbody td[data-label="Pemantauan"] { order: -1; }
+    .tabel-barang tbody td[data-label="Kode"] code { white-space: normal; overflow-wrap: anywhere; }
+    .tabel-barang tbody td[data-label="Status"] { order: -1; }
 
     .tabel-barang tbody tr.baris-kosong td {
         display: block;
@@ -210,9 +212,9 @@ $milik = barang_milik($user['org']);
     <div class="table-responsive">
         <table class="tabel-barang">
             <colgroup>
-                <col style="width:9%"><col style="width:17%"><col style="width:13%">
-                <col style="width:20%"><col style="width:8%"><col style="width:8%">
-                <col style="width:8%"><col style="width:11%"><col style="width:6%">
+                <col style="width:14%"><col style="width:20%"><col style="width:14%">
+                <col style="width:18%"><col style="width:9%"><col style="width:10%">
+                <col style="width:9%"><col style="width:6%">
             </colgroup>
             <thead>
                 <tr>
@@ -222,8 +224,7 @@ $milik = barang_milik($user['org']);
                     <th>Penanggung Jawab</th>
                     <th class="tengah">Maks. hari</th>
                     <th>Kondisi</th>
-                    <th>Status</th>
-                    <th>Pemantauan</th>
+                    <th class="tengah">Status</th>
                     <th class="tengah">Aksi</th>
                 </tr>
             </thead>
@@ -231,7 +232,7 @@ $milik = barang_milik($user['org']);
             <tbody>
                 <?php if (empty($milik)): ?>
                     <tr class="baris-kosong">
-                        <td colspan="9">
+                        <td colspan="8">
                             Belum ada barang. Silakan tambah lewat menu Tambah Barang.
                         </td>
                     </tr>
@@ -261,9 +262,7 @@ $milik = barang_milik($user['org']);
                             </td>
                             <td data-label="Maks. hari" class="tengah"><span class="nilai-barang"><?php echo !empty($b['maks']) ? (int)$b['maks'] . ' hari' : '–'; ?></span></td>
                             <td data-label="Kondisi"><span class="nilai-barang"><?php echo e(label_kondisi($b['kondisi'])); ?></span></td>
-                            <td data-label="Status"><span class="nilai-barang"><?php echo badge($b['status']); ?></span></td>
-
-                            <td data-label="Pemantauan"><span class="nilai-barang"><?php echo $aktif ? badge(status_pantau($b)) : '-'; ?></span></td>
+                            <td data-label="Status" class="tengah"><span class="nilai-barang"><?php echo badge($b['status']); ?></span></td>
 
                             <td data-label="Aksi" class="kolom-aksi tengah">
                                 <div class="menu-titik">

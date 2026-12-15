@@ -11,7 +11,7 @@ require_once __DIR__ . '/data.php';
 $user = (isset($wajib_login) && $wajib_login !== false)
     ? require_login((array)$wajib_login)
     : user_now();
-$jumlahNotif = $user ? jumlah_notif_baru($user['id']) : 0;
+$jumlahNotif = ($user && ($user['role'] ?? '') === 'oki') ? jumlah_notif_baru($user['id']) : 0;
 
 $__jobsheetRoot = dirname(__DIR__);
 $__scriptDir = dirname($_SERVER['SCRIPT_FILENAME']);
@@ -68,8 +68,10 @@ $notifLabel = 'Notifikasi' . ($jumlahNotif ? ' <span class="pill">' . (int)$juml
           href="<?php echo e($base . ltrim($page_css, '/')); ?>?v=<?php echo $cssVersion; ?>">
 <?php endif; ?>
 </head>
-<!-- Class selalu "app": tamu dan user login memakai layout sidebar yang sama -->
-<body class="app<?php echo !$user ? ' visitor-landing' : ''; ?>">
+<?php $tanpaHeader = !empty($sembunyikan_header); ?>
+<!-- Class "app" dipakai untuk layout sidebar; halaman beranda pengunjung menonaktifkan header -->
+<body class="<?php echo $tanpaHeader ? 'home-landing visitor-landing' : ('app' . (!$user ? ' visitor-landing' : '')); ?>">
+<?php if (!$tanpaHeader): ?>
  <header>
   <h1><img src="<?php echo $base; ?>assets/img/logo.png" alt="" class="logo"><span>Pinjam OKI<small>Polinema</small></span></h1>
   <button type="button" id="nav-toggle-btn" class="nav-toggle-label" aria-label="Menu">&#9776;</button>
@@ -92,7 +94,9 @@ $notifLabel = 'Notifikasi' . ($jumlahNotif ? ' <span class="pill">' . (int)$juml
         <?php endif; ?>
         <?php echo nav_link($base, 'katalog/list.php', 'Katalog Barang', ['katalog/']); ?>
         <?php echo nav_link($base, 'laporan/peminjaman.php', 'Laporan', ['laporan/']); ?>
-        <?php echo nav_link($base, 'notifikasi.php', $notifLabel); ?>
+        <?php if ($user['role'] === 'oki'): ?>
+            <?php echo nav_link($base, 'notifikasi.php', $notifLabel); ?>
+        <?php endif; ?>
         <?php echo nav_link($base, 'profil.php', 'Profil'); ?>
     <?php endif; ?>
    </ul>
@@ -131,4 +135,5 @@ $notifLabel = 'Notifikasi' . ($jumlahNotif ? ' <span class="pill">' . (int)$juml
     </div>
 </nav>
  </header>
+<?php endif; ?>
  <main>

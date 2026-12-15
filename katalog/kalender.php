@@ -109,9 +109,9 @@ $bisaPinjam = $user && $user['role'] === 'oki' && !$milikSendiri
  </tbody>
  </table>
  </div>
- <p>
- <?php if ($bisaPinjam): ?><a class="btn" href="../oki/peminjaman/ajukan.php?id=<?php echo (int)$b['id']; ?>">Ajukan Pinjam</a> <?php endif; ?>
- <a href="<?php echo $milikSendiri ? '../oki/barang/saya.php' : 'list.php'; ?>">&larr; Kembali</a>
- </p>
+ <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 1.25rem;">
+ <?php if ($bisaPinjam): ?><a class="btn" href="../oki/peminjaman/ajukan.php?id=<?php echo (int)$b['id']; ?>">Ajukan Pinjam</a><?php endif; ?>
+ <a class="btn btn-outline" href="<?php echo $milikSendiri ? '../oki/barang/saya.php' : 'list.php'; ?>">&larr; Kembali</a>
+ </div>
  </section>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

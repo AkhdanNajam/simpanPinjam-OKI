@@ -29,12 +29,12 @@ $bisaPinjam = $user &&
 
 <section class="detail-page">
 
-    <div class="detail-heading">
-        <a href="<?php echo $milikSendiri ? '../oki/barang/saya.php' : 'list.php'; ?>" class="detail-back">&larr;</a>
-        <h2>Detail Barang</h2>
-    </div>
-
     <div class="detail-card">
+
+        <div class="detail-heading">
+            <h2>Detail Barang</h2>
+            <a href="<?php echo $milikSendiri ? '../oki/barang/saya.php' : 'list.php'; ?>" class="btn btn-outline">&larr; Kembali</a>
+        </div>
 
         <div class="detail-photo">
             <?php if (!empty($b['foto_url'])): ?>
