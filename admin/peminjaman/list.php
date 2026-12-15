@@ -308,6 +308,6 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
 
     <?php tabel_pinjam($pgPinjam['rows'], 'semua', $KOND); ?>
     <?php echo render_pagination($pgPinjam, 'peminjaman'); ?>
-</section>
+<!--  --></section>
 
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>
