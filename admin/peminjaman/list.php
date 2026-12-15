@@ -176,7 +176,7 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
     height: 36px;
     padding: 0 .65rem;
     border-radius: 8px;
-    border: 1px solid var(--garis);
+    border: 1px solid #000000 !important;
     background: #fff;
     color: var(--tinta);
     font-size: .86rem;
