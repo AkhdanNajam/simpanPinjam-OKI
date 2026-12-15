@@ -72,22 +72,18 @@ nav form.nav-logout button { background: none; padding: .35rem 0; border-radius:
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: .75rem;
   margin-top: 1.15rem;
   padding-top: .9rem;
   border-top: 1px solid var(--garis);
-}
-.pagination-info {
-  color: var(--tinta-2);
-  font-size: .86rem;
-  margin: 0;
 }
 .pagination-nav {
   display: inline-flex;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: .4rem;
 }
 .pagination-nav a,
