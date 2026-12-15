@@ -151,33 +151,26 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
 ?>
 <style>
 .tabel-admin-pinjam td small.catatan { display: block; margin-top: 2px; line-height: 1.35; }
-section > .pagination-bar {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: .75rem;
+.pagination-bar {
+    display: block !important;
+    width: 100%;
     margin-top: 1.15rem;
     padding-top: .9rem;
     border-top: 1px solid var(--garis);
+    text-align: center !important;
 }
-section > .pagination-bar > nav.pagination-nav {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: .35rem;
+.pagination-nav {
+    display: inline-table !important;
     width: auto !important;
-    max-width: 100%;
+    border-collapse: separate;
+    border-spacing: .35rem 0;
+    margin: 0 auto !important;
 }
 .pagination-nav a,
 .pagination-nav span {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
+    display: table-cell !important;
+    vertical-align: middle !important;
+    text-align: center !important;
     width: auto !important;
     min-width: 36px;
     height: 36px;
@@ -189,7 +182,7 @@ section > .pagination-bar > nav.pagination-nav {
     font-size: .86rem;
     font-weight: 600;
     text-decoration: none;
-    white-space: nowrap;
+    white-space: nowrap !important;
     transition: background .15s, border-color .15s, color .15s;
 }
 .pagination-nav a:hover {
