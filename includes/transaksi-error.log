@@ -31,3 +31,197 @@ Parameter: {"p":{"type":"integer","value":6},"u":{"type":"integer","value":2},"l
 Lokasi pemanggilan:
 [{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":968,"function":"q"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\oki\\peminjaman\\proses_aksi.php","line":167,"function":"ubah_status"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":67,"function":"{closure}"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\oki\\peminjaman\\proses_aksi.php","line":132,"function":"transaksi"}]
 ================================
+
+========== QUERY GAGAL ==========
+Waktu: 2026-12-11 13:02:46
+SQLSTATE: 25P02
+Pesan: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+Query:
+SELECT b.id_barang AS id, b.id_organisasi AS org, o.nama_organisasi AS org_nama,
+            o.status_verifikasi AS org_verif, k.nama_kategori AS kategori, b.nama_barang AS nama,
+            b.kode_barang AS kode, b.deskripsi, b.id_kategori AS kat_id, b.kondisi, b.lokasi,
+            b.maks_hari AS maks, b.status,
+            b.nama_penanggung_jawab AS pj_nama, b.no_telp_penanggung_jawab AS pj_telp,
+            f.id_foto, f.url_foto AS foto_raw
+        FROM barang b
+        JOIN organisasi o ON o.id_organisasi = b.id_organisasi
+        JOIN kategori k ON k.id_kategori = b.id_kategori
+        LEFT JOIN LATERAL (
+        SELECT id_foto, url_foto
+        FROM foto_barang
+        WHERE id_barang = b.id_barang
+        ORDER BY is_utama DESC, id_foto ASC
+        LIMIT 1
+    ) f ON TRUE
+        WHERE b.id_barang = :id
+Parameter: {"id":{"type":"integer","value":1}}
+Lokasi pemanggilan:
+[{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":59,"function":"q"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":412,"function":"q_row"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":841,"function":"get_barang"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":67,"function":"{closure}"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":835,"function":"transaksi"}]
+================================
+
+========== QUERY GAGAL ==========
+Waktu: 2026-12-11 14:27:23
+SQLSTATE/Code: 25P02
+Pesan: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+Query:
+SELECT b.id_barang AS id, b.id_organisasi AS org, o.nama_organisasi AS org_nama,
+            o.status_verifikasi AS org_verif, k.nama_kategori AS kategori, b.nama_barang AS nama,
+            b.kode_barang AS kode, b.deskripsi, b.id_kategori AS kat_id, b.kondisi, b.lokasi,
+            b.maks_hari AS maks, b.status,
+            b.nama_penanggung_jawab AS pj_nama, b.no_telp_penanggung_jawab AS pj_telp,
+            f.id_foto, f.url_foto AS foto_raw
+        FROM barang b
+        JOIN organisasi o ON o.id_organisasi = b.id_organisasi
+        JOIN kategori k ON k.id_kategori = b.id_kategori
+        LEFT JOIN LATERAL (
+        SELECT id_foto, url_foto
+        FROM foto_barang
+        WHERE id_barang = b.id_barang
+        ORDER BY is_utama DESC, id_foto ASC
+        LIMIT 1
+    ) f ON TRUE
+        WHERE b.id_barang = :id
+Parameter: {"id":{"type":"integer","value":3}}
+Lokasi pemanggilan:
+[{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":63,"function":"q"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":439,"function":"q_row"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":890,"function":"get_barang"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":85,"function":"{closure}"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":877,"function":"transaksi"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\oki\\peminjaman\\proses_ajukan.php","line":98,"function":"buat_peminjaman"}]
+================================
+
+========== QUERY GAGAL ==========
+Waktu: 2026-12-11 14:29:17
+SQLSTATE/Code: 25P02
+Pesan: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+Query:
+SELECT b.id_barang AS id, b.id_organisasi AS org, o.nama_organisasi AS org_nama,
+            o.status_verifikasi AS org_verif, k.nama_kategori AS kategori, b.nama_barang AS nama,
+            b.kode_barang AS kode, b.deskripsi, b.id_kategori AS kat_id, b.kondisi, b.lokasi,
+            b.maks_hari AS maks, b.status,
+            b.nama_penanggung_jawab AS pj_nama, b.no_telp_penanggung_jawab AS pj_telp,
+            f.id_foto, f.url_foto AS foto_raw
+        FROM barang b
+        JOIN organisasi o ON o.id_organisasi = b.id_organisasi
+        JOIN kategori k ON k.id_kategori = b.id_kategori
+        LEFT JOIN LATERAL (
+        SELECT id_foto, url_foto
+        FROM foto_barang
+        WHERE id_barang = b.id_barang
+        ORDER BY is_utama DESC, id_foto ASC
+        LIMIT 1
+    ) f ON TRUE
+        WHERE b.id_barang = :id
+Parameter: {"id":{"type":"integer","value":3}}
+Lokasi pemanggilan:
+[{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":63,"function":"q"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":439,"function":"q_row"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":890,"function":"get_barang"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":85,"function":"{closure}"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":877,"function":"transaksi"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\oki\\peminjaman\\proses_ajukan.php","line":98,"function":"buat_peminjaman"}]
+================================
+
+========== GAGAL BUAT_PEMINJAMAN ==========
+Waktu: 2026-12-11 14:29:17
+SQLSTATE: 25P02
+Pesan: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+User ID: 4 | Org ID: 3
+Barang IDs: [3] | Tgl: 2026-12-12 s/d 2026-12-15
+Trace:
+#0 C:\laragon\www\simpanPinjam-OKI\includes\data.php(24): PDOStatement->execute(Array)
+#1 C:\laragon\www\simpanPinjam-OKI\includes\data.php(63): q('SELECT b.id_bar...', Array)
+#2 C:\laragon\www\simpanPinjam-OKI\includes\data.php(439): q_row('SELECT b.id_bar...', Array)
+#3 C:\laragon\www\simpanPinjam-OKI\includes\data.php(890): get_barang(3)
+#4 C:\laragon\www\simpanPinjam-OKI\includes\data.php(85): {closure}()
+#5 C:\laragon\www\simpanPinjam-OKI\includes\data.php(877): transaksi(Object(Closure))
+#6 C:\laragon\www\simpanPinjam-OKI\oki\peminjaman\proses_ajukan.php(98): buat_peminjaman(Array, Array, '2026-12-12', '2026-12-15', 'Proker', '', 'Perwakilan HME', '08512345678', NULL)
+#7 {main}
+===========================================
+
+========== QUERY GAGAL ==========
+Waktu: 2026-12-11 14:30:22
+SQLSTATE/Code: 25P02
+Pesan: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+Query:
+SELECT id_barang FROM barang WHERE id_barang = :id FOR UPDATE
+Parameter: {"id":{"type":"integer","value":3}}
+Lokasi pemanggilan:
+[{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":899,"function":"q"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":85,"function":"{closure}"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":877,"function":"transaksi"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\oki\\peminjaman\\proses_ajukan.php","line":98,"function":"buat_peminjaman"}]
+================================
+
+========== GAGAL BUAT_PEMINJAMAN ==========
+Waktu: 2026-12-11 14:30:22
+SQLSTATE: 25P02
+Pesan: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+User ID: 4 | Org ID: 3
+Barang IDs: [3] | Tgl: 2026-12-12 s/d 2026-12-15
+Trace:
+#0 C:\laragon\www\simpanPinjam-OKI\includes\data.php(24): PDOStatement->execute(Array)
+#1 C:\laragon\www\simpanPinjam-OKI\includes\data.php(899): q('SELECT id_baran...', Array)
+#2 C:\laragon\www\simpanPinjam-OKI\includes\data.php(85): {closure}()
+#3 C:\laragon\www\simpanPinjam-OKI\includes\data.php(877): transaksi(Object(Closure))
+#4 C:\laragon\www\simpanPinjam-OKI\oki\peminjaman\proses_ajukan.php(98): buat_peminjaman(Array, Array, '2026-12-12', '2026-12-15', 'Proker', '', 'Perwakilan HME', '08512345678', NULL)
+#5 {main}
+===========================================
+
+========== QUERY GAGAL ==========
+Waktu: 2026-12-11 14:32:04
+SQLSTATE/Code: 25P02
+Pesan: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+Query:
+SELECT id_barang FROM barang WHERE id_barang = :id FOR UPDATE
+Parameter: {"id":{"type":"integer","value":3}}
+Lokasi pemanggilan:
+[{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":905,"function":"q"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":91,"function":"{closure}"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":883,"function":"transaksi"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\oki\\peminjaman\\proses_ajukan.php","line":98,"function":"buat_peminjaman"}]
+================================
+
+========== GAGAL BUAT_PEMINJAMAN ==========
+Waktu: 2026-12-11 14:32:04
+SQLSTATE: 25P02
+Pesan: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+User ID: 4 | Org ID: 3
+Barang IDs: [3] | Tgl: 2026-12-12 s/d 2026-12-15
+Trace:
+#0 C:\laragon\www\simpanPinjam-OKI\includes\data.php(24): PDOStatement->execute(Array)
+#1 C:\laragon\www\simpanPinjam-OKI\includes\data.php(905): q('SELECT id_baran...', Array)
+#2 C:\laragon\www\simpanPinjam-OKI\includes\data.php(91): {closure}()
+#3 C:\laragon\www\simpanPinjam-OKI\includes\data.php(883): transaksi(Object(Closure))
+#4 C:\laragon\www\simpanPinjam-OKI\oki\peminjaman\proses_ajukan.php(98): buat_peminjaman(Array, Array, '2026-12-12', '2026-12-15', 'Proker', '', 'Perwakilan HME', '08512345678', NULL)
+#5 {main}
+===========================================
+
+========== QUERY GAGAL ==========
+Waktu: 2026-12-11 14:32:22
+SQLSTATE/Code: 25P02
+Pesan: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+Query:
+SELECT id_barang FROM barang WHERE id_barang = :id FOR UPDATE
+Parameter: {"id":{"type":"integer","value":3}}
+Lokasi pemanggilan:
+[{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":905,"function":"q"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":91,"function":"{closure}"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":883,"function":"transaksi"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\oki\\peminjaman\\proses_ajukan.php","line":98,"function":"buat_peminjaman"}]
+================================
+
+========== GAGAL BUAT_PEMINJAMAN ==========
+Waktu: 2026-12-11 14:32:22
+SQLSTATE: 25P02
+Pesan: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+User ID: 4 | Org ID: 3
+Barang IDs: [3] | Tgl: 2026-12-12 s/d 2026-12-15
+Trace:
+#0 C:\laragon\www\simpanPinjam-OKI\includes\data.php(24): PDOStatement->execute(Array)
+#1 C:\laragon\www\simpanPinjam-OKI\includes\data.php(905): q('SELECT id_baran...', Array)
+#2 C:\laragon\www\simpanPinjam-OKI\includes\data.php(91): {closure}()
+#3 C:\laragon\www\simpanPinjam-OKI\includes\data.php(883): transaksi(Object(Closure))
+#4 C:\laragon\www\simpanPinjam-OKI\oki\peminjaman\proses_ajukan.php(98): buat_peminjaman(Array, Array, '2026-12-12', '2026-12-15', 'Proker', '', 'Perwakilan HME', '08512345678', NULL)
+#5 {main}
+===========================================
+
+========== QUERY GAGAL ==========
+Waktu: 2026-12-12 01:37:53
+SQLSTATE/Code: HY000
+Pesan: SQLSTATE[HY000]: General error: 7 SSL connection has been closed unexpectedly
+Query:
+SELECT u.id_user AS id,
+        COALESCE(o.nama_organisasi, 'Administrator') AS nama,
+        u.nama AS nama_user,
+        u.email,
+        u.role,
+        u.id_organisasi AS org,
+        TRUE AS aktif FROM users u LEFT JOIN organisasi o ON o.id_organisasi = u.id_organisasi
+        WHERE u.id_user = :id
+Parameter: {"id":{"type":"integer","value":2}}
+Lokasi pemanggilan:
+[{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":63,"function":"q"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\includes\\data.php","line":179,"function":"q_row"},{"file":"C:\\laragon\\www\\simpanPinjam-OKI\\login.php","line":7,"function":"user_now"}]
+================================
