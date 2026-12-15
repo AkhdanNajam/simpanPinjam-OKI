@@ -162,11 +162,16 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
     border-top: 1px solid var(--garis);
 }
 .pagination-nav {
-    display: flex;
+    display: inline-flex;
+    flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
+<<<<<<< HEAD
     justify-content: center;
     gap: .35rem;
+=======
+    gap: .4rem;
+>>>>>>> ad96343735ce64042c6c79f6aa3b838897c99020
 }
 .pagination-nav a,
 .pagination-nav span {
@@ -175,20 +180,22 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
     justify-content: center;
     min-width: 36px;
     height: 36px;
-    padding: 0 .65rem;
+    padding: 0 .75rem;
     border-radius: 8px;
-    border: 1px solid var(--garis);
+    border: 1px solid #cbd5e1;
     background: #fff;
     color: var(--tinta);
     font-size: .86rem;
     font-weight: 600;
     text-decoration: none;
+    white-space: nowrap;
     transition: background .15s, border-color .15s, color .15s;
 }
 .pagination-nav a:hover {
     background: var(--biru-muda);
-    border-color: #b9c6ea;
+    border-color: var(--biru);
     color: var(--biru-tua);
+    text-decoration: none;
 }
 .pagination-nav .aktif {
     background: var(--biru);
@@ -197,9 +204,21 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
     cursor: default;
 }
 .pagination-nav .nonaktif {
-    opacity: .45;
+    background: #f8fafc;
+    color: #94a3b8;
+    border-color: #e2e8f0;
     cursor: not-allowed;
     pointer-events: none;
+}
+@media (max-width: 600px) {
+    .pagination-bar {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+    }
+    .pagination-nav {
+        justify-content: center;
+    }
 }
 
 @media (max-width: 700px) {
@@ -379,6 +398,17 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
                 <?php else: ?>
                     <span class="nonaktif">&larr; Sebelumnya</span>
                 <?php endif; ?>
+<<<<<<< HEAD
+=======
+            </p>
+            <?php if ($totalHalaman > 1): ?>
+                <div class="pagination-nav" role="navigation" aria-label="Navigasi halaman peminjaman">
+                    <?php if ($halaman > 1): ?>
+                        <a href="<?php echo e($urlHal($halaman - 1)); ?>">&larr; Sebelumnya</a>
+                    <?php else: ?>
+                        <span class="nonaktif">&larr; Sebelumnya</span>
+                    <?php endif; ?>
+>>>>>>> ad96343735ce64042c6c79f6aa3b838897c99020
 
                 <?php
                 $awalHal  = max(1, $halaman - 2);
@@ -400,12 +430,22 @@ function tabel_pinjam(array $rows, string $mode, array $KOND): void
                 }
                 ?>
 
+<<<<<<< HEAD
                 <?php if ($halaman < $totalHalaman): ?>
                     <a href="<?php echo e($urlHal($halaman + 1)); ?>">Berikutnya &rarr;</a>
                 <?php else: ?>
                     <span class="nonaktif">Berikutnya &rarr;</span>
                 <?php endif; ?>
             </nav>
+=======
+                    <?php if ($halaman < $totalHalaman): ?>
+                        <a href="<?php echo e($urlHal($halaman + 1)); ?>">Berikutnya &rarr;</a>
+                    <?php else: ?>
+                        <span class="nonaktif">Berikutnya &rarr;</span>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+>>>>>>> ad96343735ce64042c6c79f6aa3b838897c99020
         </div>
     <?php endif; ?>
 </section>
