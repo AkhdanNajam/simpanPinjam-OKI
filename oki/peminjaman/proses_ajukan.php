@@ -104,4 +104,4 @@ if ($pid === null) {
 
 unset($_SESSION['old']);
 set_flash('success', 'Pengajuan terkirim, menunggu persetujuan pemilik.');
-redirect('oki/peminjaman/list.php');
+redirect('oki/peminjaman/detail.php?id=' . (int)$pid);
