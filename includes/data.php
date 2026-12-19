@@ -293,6 +293,9 @@ function url_foto_barang(?string $raw): string
         return $raw;
     }
     $rel = ltrim($raw, '/');
+    if (preg_match('#^foto\.php\?id=\d+$#', $rel)) {
+        return url($rel);
+    }
     if (!is_file(dirname(__DIR__) . '/' . $rel)) {
         return '';
     }
@@ -343,11 +346,21 @@ function hapus_foto(int $id_foto): void {
               SELECT id_foto FROM foto_barang WHERE id_barang = :b ORDER BY id_foto LIMIT 1)",
             ['b' => $r['id_barang']]);
     }
-    // File lokal (path relatif) ikut dihapus; URL eksternal (mis. Cloudinary) tidak disentuh.
+    // Hapus blob database (foto.php?id=...) atau file lokal jika tidak dipakai barang lain; URL eksternal dibiarkan.
     $val = trim((string)$r['url_foto']);
     if ($val !== '' && !preg_match('#^https?://#i', $val)) {
-        $file = dirname(__DIR__) . '/' . ltrim($val, '/');
-        if (is_file($file)) @unlink($file);
+        $masihDipakai = (bool)q_val("SELECT 1 FROM foto_barang WHERE url_foto = :u LIMIT 1", ['u' => $val]);
+        if (!$masihDipakai) {
+            if (preg_match('#^foto\.php\?id=(\d+)$#', ltrim($val, '/'), $m)) {
+                try {
+                    q("DELETE FROM foto_blob WHERE id_blob = :id", ['id' => (int)$m[1]]);
+                } catch (Throwable $ignore) {
+                }
+            } else {
+                $file = dirname(__DIR__) . '/' . ltrim($val, '/');
+                if (is_file($file)) @unlink($file);
+            }
+        }
     }
 }
 
@@ -1438,9 +1451,9 @@ function barang_untuk_ajukan(array $ids): array {
     }, $rows);
 }
 
-// Lengkapi foto otomatis satu kali untuk barang katalog yang belum punya foto atau masih memakai placeholder/logo dummy.
+// Lengkapi foto otomatis satu kali untuk barang katalog yang belum punya foto atau file lokalnya hilang.
 function sinkron_foto_barang_bawaan(): void {
-    $penanda = sys_get_temp_dir() . '/sipinjam_foto_sync_v1.done';
+    $penanda = sys_get_temp_dir() . '/sipinjam_foto_sync_v2.done';
     if (is_file($penanda)) {
         return;
     }
@@ -1449,11 +1462,15 @@ function sinkron_foto_barang_bawaan(): void {
         'BEM-TND-001'  => 'uploads/barang/28bd9491f8de17c0eaeed7643d35e06e.webp',
         'BEM-TND-002'  => 'uploads/barang/28bd9491f8de17c0eaeed7643d35e06e.webp',
         'BEM-MJL-001'  => 'uploads/barang/1e34d2c1ad377cff4d501f1e367a0640.webp',
+        'BEM-MIC-001'  => 'uploads/barang/1d4e2c051305dcdee81570f27e2bfbfa.jpg',
+        'BEM-PL-003'   => 'uploads/barang/palu-sidang.jpg',
         'HMTI-PRY-001' => 'uploads/barang/3ad4cbf5ee7c020b023d5f1e3dce8d94.webp',
         'HMTI-KAM-001' => 'uploads/barang/kamera-dslr.jpg',
         'HMTI-TRP-001' => 'uploads/barang/tripod.jpg',
         'HME-KBL-001'  => 'uploads/barang/kabel-roll.jpg',
         'HME-KBL-002'  => 'uploads/barang/kabel-roll.jpg',
+        'HME-LYR-001'  => 'uploads/barang/layar-proyektor.jpg',
+        'HME-PRY'      => 'uploads/barang/3ad4cbf5ee7c020b023d5f1e3dce8d94.webp',
         'PP-SND-001'   => 'uploads/barang/84a1aba29200e453832214315055589f.jpg',
         'PP-MIC-001'   => 'uploads/barang/1d4e2c051305dcdee81570f27e2bfbfa.jpg',
         'PP-MIC-002'   => 'uploads/barang/1d4e2c051305dcdee81570f27e2bfbfa.jpg',
@@ -1463,11 +1480,14 @@ function sinkron_foto_barang_bawaan(): void {
         'tenda lipat'       => 'uploads/barang/28bd9491f8de17c0eaeed7643d35e06e.webp',
         'meja lipat'        => 'uploads/barang/1e34d2c1ad377cff4d501f1e367a0640.webp',
         'proyektor'         => 'uploads/barang/3ad4cbf5ee7c020b023d5f1e3dce8d94.webp',
+        'layar proyektor'   => 'uploads/barang/layar-proyektor.jpg',
+        'palu sidang'       => 'uploads/barang/palu-sidang.jpg',
         'kamera dslr'       => 'uploads/barang/kamera-dslr.jpg',
         'tripod'            => 'uploads/barang/tripod.jpg',
         'kabel roll'        => 'uploads/barang/kabel-roll.jpg',
         'sound system'      => 'uploads/barang/84a1aba29200e453832214315055589f.jpg',
         'mikrofon wireless' => 'uploads/barang/1d4e2c051305dcdee81570f27e2bfbfa.jpg',
+        'mic wireless'      => 'uploads/barang/1d4e2c051305dcdee81570f27e2bfbfa.jpg',
     ];
 
     $placeholderDummy = [
@@ -1504,7 +1524,7 @@ function sinkron_foto_barang_bawaan(): void {
                     || ($raw === '')
                     || str_contains($raw, 'placehold.co')
                     || in_array($raw, $placeholderDummy, true)
-                    || (!preg_match('#^https?://#i', $raw) && !is_file($root . '/' . ltrim($raw, '/')));
+                    || (!preg_match('#^(https?://|foto\.php\?id=\d+$)#i', ltrim($raw, '/')) && !is_file($root . '/' . ltrim($raw, '/')));
 
                 if (!$fotoKosongAtauDummy) {
                     continue;
