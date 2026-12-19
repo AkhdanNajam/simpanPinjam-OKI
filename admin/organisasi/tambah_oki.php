@@ -91,10 +91,10 @@ unset($_SESSION['old']);
                 </div>
 
                 <div>
-                    <label for="status_verifikasi" style="display: block; font-weight: 600; margin-bottom: 5px;">Status Verifikasi</label>
-                    <select id="status_verifikasi" name="status_verifikasi" style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                        <option value="terverifikasi" <?php echo ($old['statusVerifikasi'] ?? 'terverifikasi') === 'terverifikasi' ? 'selected' : ''; ?>>terverifikasi</option>
-                        <option value="menunggu" <?php echo ($old['statusVerifikasi'] ?? '') === 'menunggu' ? 'selected' : ''; ?>>menunggu</option>
+                    <label for="status_akun" style="display: block; font-weight: 600; margin-bottom: 5px;">Status Akun</label>
+                    <select id="status_akun" name="status_akun" style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                        <option value="aktif" <?php echo ($old['statusAkun'] ?? 'aktif') === 'aktif' ? 'selected' : ''; ?>>aktif</option>
+                        <option value="nonaktif" <?php echo ($old['statusAkun'] ?? '') === 'nonaktif' ? 'selected' : ''; ?>>nonaktif</option>
                     </select>
                 </div>
             </div>

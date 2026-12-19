@@ -97,13 +97,13 @@ $colspanKosong = $admin ? 8 : 7;
    <tr class="baris-kosong"><td colspan="<?php echo $colspanKosong; ?>">Tidak ada barang yang cocok.</td></tr>
   <?php else: foreach ($pgKatalog['rows'] as $b): ?>
    <?php
-    // Setiap baris = satu unit fisik. 'tersedia' (0/1) sudah memperhitungkan status unit dan jadwal pada rentang tanggal.
+    // Setiap baris = satu unit fisik. Barang hanya bisa dipinjam bila status 'tersedia' (sudah dikembalikan).
     $aktif = $b['status'] !== 'nonaktif';
     $bisa = (int)$b['tersedia'] === 1;
-    $bisaBooking = in_array($b['status'], ['tersedia', 'dipinjam'], true);
+    $bisaBooking = $b['status'] === 'tersedia';
     $lbl = $aktif ? 'Nonaktifkan' : 'Aktifkan';
-    // Unit bebas pada rentang tanggal -> tersedia; bentrok pada hari ini & sedang dibawa -> dipinjam; bentrok jadwal lain -> terjadwal.
-    $ket = $bisa ? 'tersedia' : ($b['status'] === 'dipinjam' && $dari <= $hari ? 'dipinjam' : ($bisaBooking ? 'terjadwal' : $b['status']));
+    // Unit bebas pada rentang tanggal -> tersedia; sedang dipinjam -> dipinjam (tampil saja tanpa bisa dipinjam); bentrok jadwal -> terjadwal.
+    $ket = $bisa ? 'tersedia' : ($bisaBooking ? 'terjadwal' : $b['status']);
    ?>
    <tr>
     <td data-label="Kode"><span class="nilai-katalog"><code><?php echo e($b['kode']); ?></code></span></td>

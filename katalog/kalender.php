@@ -26,7 +26,7 @@ $jmlHari = (int)$akhir->format('j');
 
 $milikSendiri = $user && $user['role'] === 'oki' && $b['org'] === $user['org'];
 $bisaPinjam = $user && $user['role'] === 'oki' && !$milikSendiri
-    && in_array($b['status'], ['tersedia', 'dipinjam'], true)
+    && $b['status'] === 'tersedia'
     && $b['org_verif'] === 'terverifikasi' && terverifikasi($user);
 ?>
  <style>

@@ -162,21 +162,21 @@ const SQL_FOTO_UTAMA = "LEFT JOIN LATERAL (
 
 /* ---------- autentikasi ---------- */
 // 'org' = id_organisasi milik akun (NULL untuk admin).
+// Status aktif/nonaktif akun OKI disimpan di organisasi.status_verifikasi ('terverifikasi' = aktif, selain itu = nonaktif).
 const SQL_USER = "SELECT u.id_user AS id,
         COALESCE(o.nama_organisasi, 'Administrator') AS nama,
         u.nama AS nama_user,
         u.email,
         u.role,
         u.id_organisasi AS org,
-        TRUE AS aktif";
+        CASE WHEN u.role = 'admin' OR o.status_verifikasi = 'terverifikasi' THEN 1 ELSE 0 END AS aktif";
 
 function user_now() {
     if (!isset($_SESSION['uid'])) return null;
     $u = ints(q_row(SQL_USER . " FROM users u LEFT JOIN organisasi o ON o.id_organisasi = u.id_organisasi
-        WHERE u.id_user = :id", ['id' => $_SESSION['uid']]), 'org');
-    // Sesi harus cocok dengan akunnya (email disimpan saat login). Mencegah sesi lama "nyasar" ke user lain
-    // yang kebetulan punya id sama setelah database diganti atau di-reset.
-    if (!$u || strtolower((string)$u['email']) !== strtolower((string)($_SESSION['uemail'] ?? ''))) {
+        WHERE u.id_user = :id", ['id' => $_SESSION['uid']]), 'org', 'aktif');
+    // Sesi harus cocok dengan akunnya (email disimpan saat login) dan akun masih aktif.
+    if (!$u || strtolower((string)$u['email']) !== strtolower((string)($_SESSION['uemail'] ?? '')) || !(int)$u['aktif']) {
         unset($_SESSION['uid'], $_SESSION['uemail']);
         return null;
     }
@@ -184,7 +184,7 @@ function user_now() {
 }
 function cari_user_email(string $email): ?array {
     return ints(q_row(SQL_USER . ", u.password AS hash FROM users u LEFT JOIN organisasi o ON o.id_organisasi = u.id_organisasi
-        WHERE lower(u.email) = lower(:e)", ['e' => $email]), 'org');
+        WHERE lower(u.email) = lower(:e)", ['e' => $email]), 'org', 'aktif');
 }
 function terverifikasi(array $u): bool {
     if (($u['role'] ?? '') === 'admin') return true;
@@ -205,7 +205,7 @@ function wajib_verified(array $u, string $kembali): void {
         set_flash('error', 'Akun Anda belum terhubung ke organisasi (OKI).');
         redirect($kembali);
     }
-    if (!terverifikasi($u)) { set_flash('error', 'OKI Anda belum diverifikasi Admin.'); redirect($kembali); }
+    if (!terverifikasi($u)) { set_flash('error', 'Akun OKI Anda sedang dinonaktifkan oleh Admin.'); redirect($kembali); }
 }
 
 /* ---------- organisasi ---------- */
@@ -244,8 +244,10 @@ function statistik_beranda(?int $orgPemilik): array {
 function daftar_org(bool $hanya_aktif = false): array {
     $sql = "SELECT o.id_organisasi AS id, o.id_organisasi AS id_organisasi, o.id_organisasi AS akun_id,
                    o.nama_organisasi AS nama, o.jenis_oki AS jenis, o.kontak,
-                   o.status_verifikasi AS verif, o.status_verifikasi AS status,
-                   u.email, u.nama AS nama_user, u.role, 'aktif' AS aktif
+                   o.status_verifikasi AS verif,
+                   CASE WHEN o.status_verifikasi = 'terverifikasi' THEN 'aktif' ELSE 'nonaktif' END AS status,
+                   CASE WHEN o.status_verifikasi = 'terverifikasi' THEN 1 ELSE 0 END AS aktif,
+                   u.email, u.nama AS nama_user, u.role
             FROM organisasi o
             LEFT JOIN LATERAL (
                 SELECT email, nama, role
@@ -260,8 +262,15 @@ function daftar_org(bool $hanya_aktif = false): array {
 function set_verifikasi(int $org, string $status): void {
     q("UPDATE organisasi SET status_verifikasi = :s WHERE id_organisasi = :id", ['s' => $status, 'id' => $org]);
 }
-// Skema users belum punya kolom aktif/nonaktif, jadi fungsi ini belum melakukan apa pun.
-function toggle_akun_org(int $org): void { }
+function set_status_akun_org(int $org, bool $aktif): void {
+    set_verifikasi($org, $aktif ? 'terverifikasi' : 'ditolak');
+}
+function toggle_akun_org(int $org): bool {
+    $sekarang = q_val("SELECT status_verifikasi FROM organisasi WHERE id_organisasi = :id", ['id' => $org]);
+    $baruAktif = $sekarang !== 'terverifikasi';
+    set_status_akun_org($org, $baruAktif);
+    return $baruAktif;
+}
 
 /* ---------- foto barang (hanya URL / path relatif) ---------- */
 function base_url_path(): string {
@@ -364,8 +373,8 @@ function barang_tersedia(int $org_id, int $limit = 3): array {
     return array_map('lampirkan_foto_url', $rows);
 }
 
-// Unit milik $org yang bisa diajukan peminjamannya (termasuk yang sedang dipinjam hari ini untuk jadwal tanggal lain).
-// 'tersedia' = 1 bila unit bebas pada $hari, 0 bila pada $hari sedang terpakai/terjadwal.
+// Unit milik $org yang berstatus tersedia (tidak sedang dipinjam / pemeliharaan / nonaktif).
+// 'tersedia' = 1 bila unit bebas pada $hari, 0 bila pada $hari sedang terjadwal.
 function barang_aktif_org(int $org, ?string $hari = null): array {
     $hari = $hari ?: hari_ini();
     $rows = q_all("
@@ -377,7 +386,7 @@ function barang_aktif_org(int $org, ?string $hari = null): array {
         JOIN organisasi o ON o.id_organisasi = b.id_organisasi
         " . SQL_FOTO_UTAMA . "
         WHERE b.id_organisasi = :org
-          AND b.status IN ('tersedia', 'dipinjam')
+          AND b.status = 'tersedia'
           AND o.status_verifikasi = 'terverifikasi'
         ORDER BY b.nama_barang, b.kode_barang
     ", ['org' => $org] + par_bentrok($hari, $hari));
@@ -406,14 +415,14 @@ function kode_barang_berikutnya(string $prefix): string {
     return sprintf('%s-%03d', $prefix, $maks + 1);
 }
 
-// Katalog: semua unit non-nonaktif milik OKI terverifikasi. tersedia = 1 bila bisa dipinjam pada $hari.
+// Katalog: semua unit non-nonaktif milik OKI aktif. tersedia = 1 hanya bila status 'tersedia' dan bebas pada $hari.
 function katalog_barang(string $hari): array {
     $rows = q_all("
         SELECT b.id_barang AS id, b.id_organisasi AS org, o.nama_organisasi AS org_nama,
                k.nama_kategori AS kategori, b.kode_barang AS kode, b.nama_barang AS nama,
                b.kondisi, b.maks_hari AS maks, b.status, b.lokasi,
                f.id_foto, f.url_foto AS foto_raw,
-               CASE WHEN b.status IN ('tersedia', 'dipinjam') AND NOT " . sql_bentrok_param() . " THEN 1 ELSE 0 END AS tersedia
+               CASE WHEN b.status = 'tersedia' AND NOT " . sql_bentrok_param() . " THEN 1 ELSE 0 END AS tersedia
         FROM barang b
         JOIN organisasi o ON o.id_organisasi = b.id_organisasi
         JOIN kategori k ON k.id_kategori = b.id_kategori
@@ -555,7 +564,7 @@ function cari_barang(array $f = [], bool $hanya_aktif = false): array {
                k.nama_kategori AS kategori, b.kode_barang AS kode, b.nama_barang AS nama, b.deskripsi,
                b.status, b.kondisi, b.maks_hari AS maks, b.lokasi,
                f.id_foto, f.url_foto AS foto_raw,
-               CASE WHEN b.status IN ('tersedia', 'dipinjam') AND NOT " . sql_bentrok_param() . " THEN 1 ELSE 0 END AS tersedia
+               CASE WHEN b.status = 'tersedia' AND NOT " . sql_bentrok_param() . " THEN 1 ELSE 0 END AS tersedia
         FROM barang b
         JOIN organisasi o ON o.id_organisasi = b.id_organisasi
         JOIN kategori k ON k.id_kategori = b.id_kategori
@@ -625,8 +634,9 @@ function hapus_kategori(int $id): ?string {
 
 /* ---------- profil & akun ---------- */
 function get_org(int $id): ?array {
-    return ints(q_row("SELECT id_organisasi AS id, nama_organisasi AS nama, jenis_oki AS jenis, kontak, status_verifikasi AS verif
-        FROM organisasi WHERE id_organisasi = :id", ['id' => $id]), 'id');
+    return ints(q_row("SELECT id_organisasi AS id, nama_organisasi AS nama, jenis_oki AS jenis, kontak, status_verifikasi AS verif,
+            CASE WHEN status_verifikasi = 'terverifikasi' THEN 1 ELSE 0 END AS aktif
+        FROM organisasi WHERE id_organisasi = :id", ['id' => $id]), 'id', 'aktif');
 }
 // Nama user (pengurus) dari users.nama.
 function nama_pengurus($user_id) {
@@ -692,6 +702,8 @@ function dashboard_oki(int $org): array {
 }
 function dashboard_admin(): array {
     $s = q_row("SELECT
+        (SELECT COUNT(*) FROM organisasi WHERE status_verifikasi = 'terverifikasi') AS oki_aktif,
+        (SELECT COUNT(*) FROM organisasi WHERE status_verifikasi <> 'terverifikasi') AS oki_nonaktif,
         (SELECT COUNT(*) FROM organisasi WHERE status_verifikasi = 'menunggu') AS oki_menunggu,
         (SELECT COUNT(*) FROM organisasi) AS oki_total,
         (SELECT COUNT(*) FROM barang WHERE status <> 'nonaktif') AS barang_aktif,
@@ -816,7 +828,7 @@ function inventaris($kategori_id = 0, $org_id = 0, $jenis_oki = '') {
 // $kecuali = id peminjaman yang diabaikan (mis. saat persetujuan peminjaman itu sendiri).
 function unit_tersedia(int $barang, string $dari, string $sampai, int $kecuali = 0): bool {
     return (bool)q_val("
-        SELECT (b.status IN ('tersedia', 'dipinjam') AND NOT " . sql_bentrok_param() . ")
+        SELECT (b.status = 'tersedia' AND NOT " . sql_bentrok_param() . ")
         FROM barang b
         WHERE b.id_barang = :id
     ", par_bentrok($dari, $sampai, $kecuali) + ['id' => $barang]);
@@ -918,8 +930,8 @@ function buat_peminjaman(
 
             foreach ($ids as $idBarang) {
                 $b = get_barang($idBarang);
-                if (!$b || !in_array($b['status'], ['tersedia', 'dipinjam'], true)) {
-                    return 'Ada barang yang tidak tersedia atau tidak ditemukan.';
+                if (!$b || $b['status'] !== 'tersedia') {
+                    return 'Ada barang yang sedang dipinjam atau tidak tersedia untuk dipinjam.';
                 }
                 if ((int)$b['org'] === (int)$user['org']) {
                     return 'Tidak dapat meminjam barang milik organisasi sendiri.';

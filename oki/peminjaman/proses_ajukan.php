@@ -58,8 +58,8 @@ $daftar = [];
 
 foreach ($ids as $id) {
     $b = get_barang($id);
-    if (!$b || !in_array($b['status'], ['tersedia', 'dipinjam'], true) || $b['org'] === $user['org'] || $b['org_verif'] !== 'terverifikasi') {
-        $errors[] = 'Ada barang yang tidak tersedia untuk dipinjam.';
+    if (!$b || $b['status'] !== 'tersedia' || $b['org'] === $user['org'] || $b['org_verif'] !== 'terverifikasi') {
+        $errors[] = 'Ada barang yang sedang dipinjam atau tidak tersedia untuk dipinjam.';
         continue;
     }
     $n = $b['nama'] . ' (' . $b['kode'] . ')';

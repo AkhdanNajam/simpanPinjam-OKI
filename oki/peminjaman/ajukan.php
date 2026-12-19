@@ -11,20 +11,22 @@ $pre = [
 ];
 
 $b = get_barang((int)($_GET['id'] ?? 0));
-if (!$b || !in_array($b['status'], ['tersedia', 'dipinjam'], true) || $b['org'] === $user['org'] || $b['org_verif'] !== 'terverifikasi') {
-    set_flash('error', 'Barang tidak tersedia untuk dipinjam.');
+if (!$b || $b['status'] !== 'tersedia' || $b['org'] === $user['org'] || $b['org_verif'] !== 'terverifikasi') {
+    set_flash('error', ($b && ($b['status'] ?? '') === 'dipinjam')
+        ? 'Barang sedang dipinjam dan belum dapat diajukan hingga dikembalikan.'
+        : 'Barang tidak tersedia untuk dipinjam.');
     redirect('katalog/list.php');
 }
 
 /*
-- Pilihan barang = semua unit aktif (tersedia / sedang dipinjam) milik OKI pemilik yang sama.
-- Unit yang sedang dipakai pada tanggal tertentu (mis. 13-15) tetap bisa diajukan untuk tanggal lain yang kosong (mis. 16-20).
+- Pilihan barang = semua unit berstatus tersedia milik OKI pemilik yang sama.
+- Barang yang sedang dipinjam tidak dapat diajukan sampai dikembalikan.
 - Pengecekan final per rentang tanggal tetap dilakukan di kalender dan saat pengajuan dikirim.
  */
 $hari_ini = hari_ini();
 $opsi_barang = array_values(array_filter(
     cari_barang(['kecuali_org' => 0], true),
-    fn($r) => (int)$r['org'] === (int)$b['org'] && in_array($r['status'] ?? '', ['tersedia', 'dipinjam'], true)
+    fn($r) => (int)$r['org'] === (int)$b['org'] && ($r['status'] ?? '') === 'tersedia'
 ));
 
 $ada_b = false;

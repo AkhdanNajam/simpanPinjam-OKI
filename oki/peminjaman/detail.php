@@ -78,8 +78,8 @@ $label = ['Pengajuan', 'Persetujuan', 'Serah Terima', 'Pengembalian'];
 
 <style>
 .pjd-thumb {
-    width: 125px;
-    height: 125px;
+    width: 76px;
+    height: 76px;
     object-fit: cover;
     border-radius: 10px;
     border: 1px solid #e2e8f0;
@@ -99,6 +99,8 @@ $label = ['Pengajuan', 'Persetujuan', 'Serah Terima', 'Pengembalian'];
     display: flex;
     align-items: center;
     gap: 12px;
+    flex: 1 1 auto;
+    min-width: 0;
 }
 .pjd-barang-cell {
     display: flex;
@@ -106,7 +108,8 @@ $label = ['Pengajuan', 'Persetujuan', 'Serah Terima', 'Pengembalian'];
     gap: 10px;
 }
 @media (max-width: 520px) {
-    .pjd-thumb { width: 76px; height: 76px; }
+    .pjd-thumb { width: 56px; height: 56px; }
+    .pjd-item-flex { gap: 10px; }
 }
 </style>
 

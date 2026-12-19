@@ -13,7 +13,7 @@ $terbaru = peminjaman_terbaru(0, 5);
  <h2>Dashboard Admin</h2>
 
  <div class="stat-grid">
-  <div class="stat"><strong><?php echo (int)($d['oki_menunggu'] ?? 0); ?></strong><span>OKI Menunggu verifikasi</span></div>
+  <div class="stat"><strong><?php echo (int)($d['oki_aktif'] ?? 0); ?></strong><span>OKI Aktif</span></div>
   <div class="stat"><strong><?php echo (int)($d['oki_total'] ?? 0); ?></strong><span>Total OKI</span></div>
   <div class="stat"><strong><?php echo (int)($d['barang_aktif'] ?? 0); ?></strong><span>Barang aktif</span></div>
   <div class="stat"><strong><?php echo (int)($d['berjalan'] ?? 0); ?></strong><span>Peminjaman berjalan</span></div>
@@ -23,7 +23,7 @@ $terbaru = peminjaman_terbaru(0, 5);
 
  <h3>Akses Cepat</h3>
  <p class="akses-cepat">
-  <a class="btn" href="organisasi/list.php">Verifikasi OKI</a>
+  <a class="btn" href="organisasi/list.php">Daftar OKI</a>
   <a class="btn" href="kategori/list.php">Kelola Kategori</a>
   <a class="btn" href="peminjaman/list.php">Semua Peminjaman</a>
   <a class="btn" href="<?php echo $base; ?>laporan/peminjaman.php">Laporan</a>

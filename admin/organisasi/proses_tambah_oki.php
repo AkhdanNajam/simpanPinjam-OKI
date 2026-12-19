@@ -21,7 +21,7 @@ csrf_cek('admin/organisasi/tambah_oki.php');
 $nama             = trim($_POST['nama'] ?? '');
 $jenis            = trim($_POST['jenis'] ?? '');
 $kontak           = trim($_POST['kontak'] ?? '');
-$statusVerifikasi = trim($_POST['status_verifikasi'] ?? 'terverifikasi');
+$statusAkun       = trim($_POST['status_akun'] ?? 'aktif');
 $pengurus         = trim($_POST['pengurus'] ?? '');
 $email            = trim($_POST['email'] ?? '');
 $password         = $_POST['password'] ?? '';
@@ -40,9 +40,10 @@ if ($kontak === '') $errors[] = 'Kontak wajib diisi.';
 elseif (mb_strlen($kontak) > 20 || !preg_match('/^[0-9+\-\s]{6,20}$/', $kontak)) {
     $errors[] = 'Kontak harus 6–20 karakter (angka, +, -, atau spasi).';
 }
-if (!in_array($statusVerifikasi, ['menunggu', 'terverifikasi', 'ditolak'], true)) {
-    $errors[] = 'Status verifikasi tidak valid.';
+if (!in_array($statusAkun, ['aktif', 'nonaktif'], true)) {
+    $errors[] = 'Status akun tidak valid.';
 }
+$statusVerifikasi = $statusAkun === 'aktif' ? 'terverifikasi' : 'ditolak';
 
 // Validasi akun login OKI
 if (mb_strlen($pengurus) > 100) {
@@ -63,7 +64,7 @@ if (mb_strlen($password) < 6) {
 if ($errors) {
     set_flash('error', implode(' ', $errors));
     $_SESSION['old'] = compact(
-        'nama', 'jenis', 'kontak', 'statusVerifikasi',
+        'nama', 'jenis', 'kontak', 'statusAkun',
         'pengurus', 'email'
     );
     redirect('admin/organisasi/tambah_oki.php');
@@ -118,7 +119,7 @@ try {
     error_log($e->getMessage());
 
     $_SESSION['old'] = compact(
-        'nama', 'jenis', 'kontak', 'statusVerifikasi',
+        'nama', 'jenis', 'kontak', 'statusAkun',
         'pengurus', 'email'
     );
 

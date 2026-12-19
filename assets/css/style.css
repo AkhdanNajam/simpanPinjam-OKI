@@ -1051,17 +1051,17 @@ a.btn-icon { text-decoration: none; }
 
 /* ===== Proses pengajuan: pilih Setujui / Tolak per barang ===== */
 .pjd-putus-daftar { margin-top: 12px; border-top: 1px solid var(--garis); }
-.pjd-putus { padding: 14px 0; border-bottom: 1px solid var(--garis); }
-.pjd-putus-baris { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
-.pjd-putus-info { min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; }
+.pjd-putus { padding: 12px 0; border-bottom: 1px solid var(--garis); }
+.pjd-putus-baris { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 12px; }
+.pjd-putus-info { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; }
 .pjd-putus-info code { margin-left: 4px; }
 
 /* tombol geser (radio disembunyikan, label yang tampil) */
-.pjd .pjd-seg { display: inline-flex; border: 1px solid #b9c1ce; border-radius: 8px; overflow: hidden; background: #fff; flex: 0 0 auto; }
-.pjd .pjd-seg label { position: relative; display: block; margin: 0; font-size: .9rem; font-weight: 500; }
+.pjd .pjd-seg { display: inline-flex; border: 1px solid #b9c1ce; border-radius: 7px; overflow: hidden; background: #fff; flex: 0 0 auto; }
+.pjd .pjd-seg label { position: relative; display: block; margin: 0; font-size: .82rem; font-weight: 500; }
 .pjd .pjd-seg label + label { border-left: 1px solid #b9c1ce; }
 .pjd .pjd-seg input[type=radio] { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; padding: 0; }
-.pjd .pjd-seg span { display: flex; align-items: center; justify-content: center; min-width: 84px; height: 44px; padding: 0 16px; color: var(--tinta-2); cursor: pointer; }
+.pjd .pjd-seg span { display: flex; align-items: center; justify-content: center; min-width: 64px; height: 32px; padding: 0 11px; color: var(--tinta-2); cursor: pointer; white-space: nowrap; }
 .pjd .pjd-seg label:hover span { background: #f3f5f8; }
 .pjd .pjd-seg .seg-setuju input:checked + span { background: #dcf2e2; color: #17572a; font-weight: 700; }
 .pjd .pjd-seg .seg-tolak input:checked + span { background: #fde3e1; color: #8f1f1b; font-weight: 700; }
@@ -1074,8 +1074,8 @@ a.btn-icon { text-decoration: none; }
 .pjd button.pjd-simpan { background: var(--tinta); }
 .pjd button.pjd-simpan:hover { background: #000; }
 @media (max-width: 480px) {
-  .pjd .pjd-seg { width: 100%; }
-  .pjd .pjd-seg label { flex: 1; }
+  .pjd-putus-baris { gap: 8px; }
+  .pjd .pjd-seg span { min-width: 54px; height: 30px; padding: 0 9px; font-size: .78rem; }
   .pjd-putus-foot { flex-direction: column; align-items: stretch; }
 }
 .pjd .pjd-alasan input { font-size: .95rem; font-weight: 400; }

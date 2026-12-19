@@ -1,11 +1,11 @@
 <?php
-$page_title = "Verifikasi OKI";
+$page_title = "Daftar OKI";
 $wajib_login = ['admin'];
 include __DIR__ . '/../../includes/header.php';
 $flash = get_flash();
 $admin = true;
 $cari = get_str('q');
-$daftar = daftar_org(false);   // semua OKI, termasuk yang belum terverifikasi
+$daftar = daftar_org(false);   // semua OKI (aktif dan nonaktif)
 if ($cari !== '') {
     $qLow = strtolower($cari);
     $daftar = array_values(array_filter($daftar, static function ($o) use ($qLow) {
@@ -105,7 +105,7 @@ function aksi_oki(string $aksi, int $id, string $label, string $icon, string $ke
         line-height: 1.35;
     }
     .tabel-oki tbody td[data-label="Nama"]::before { display: none; }
-    .tabel-oki tbody td[data-label="Verifikasi"] { order: -1; }
+    .tabel-oki tbody td[data-label="Status"] { order: -1; }
 
     .tabel-oki tbody td.kolom-aksi {
         order: 10;
@@ -143,7 +143,7 @@ function aksi_oki(string $aksi, int $id, string $label, string $icon, string $ke
 </style>
 <section>
  <div class="bar-admin-oki">
- <h2>Verifikasi OKI</h2>
+ <h2>Daftar OKI</h2>
  <?php if ($admin): ?>
  <a href="tambah_oki.php" class="btn">+ Tambah OKI</a>
  <?php endif; ?>
@@ -164,24 +164,26 @@ function aksi_oki(string $aksi, int $id, string $label, string $icon, string $ke
  <div class="table-responsive">
  <table class="tabel-oki">
  <thead>
- <tr><th>Nama</th><th>Jenis</th><th>Kontak</th><?php if ($admin): ?><th>Email</th><th>Verifikasi</th><th>Akun</th><th>Aksi</th><?php endif; ?></tr>
+ <tr><th>Nama</th><th>Jenis</th><th>Kontak</th><?php if ($admin): ?><th>Email</th><th>Status</th><th>Aksi</th><?php endif; ?></tr>
  </thead>
  <tbody>
  <?php if (empty($pgOki['rows'])): ?>
- <tr class="baris-kosong"><td colspan="<?php echo $admin ? 7 : 3; ?>">Tidak ada OKI yang cocok.</td></tr>
- <?php else: foreach ($pgOki['rows'] as $o): $a = $o['akun_id'] ? $o : null; ?>
+ <tr class="baris-kosong"><td colspan="<?php echo $admin ? 6 : 3; ?>">Tidak ada OKI yang cocok.</td></tr>
+ <?php else: foreach ($pgOki['rows'] as $o): $a = $o['akun_id'] ? $o : null; $aktif = (int)($o['aktif'] ?? 0) === 1; ?>
  <tr>
  <td data-label="Nama"><?php echo e($o['nama']); ?></td>
  <td data-label="Jenis"><span><?php echo e($o['jenis']); ?></span></td>
  <td data-label="Kontak"><span><?php echo e($o['kontak'] ?: '-'); ?></span></td>
  <?php if ($admin): ?>
  <td data-label="Email"><span><?php echo e($a['email'] ?? '-'); ?></span></td>
- <td data-label="Verifikasi"><span><?php echo badge($o['verif']); ?></span></td>
- <td data-label="Akun"><span><?php echo $a ? badge($a['aktif'] ? 'aktif' : 'nonaktif') : '-'; ?></span></td>
+ <td data-label="Status"><span><?php echo badge($aktif ? 'aktif' : 'nonaktif'); ?></span></td>
  <td data-label="Aksi" class="kolom-aksi">
 <div class="aksi-grup">
-<?php if ($o['verif'] !== 'terverifikasi') aksi_oki('ok', (int)$o['id'], 'Verifikasi', 'bi-check-circle', 'btn-verif');
-if ($o['verif'] !== 'ditolak') aksi_oki('no', (int)$o['id'], 'Tolak', 'bi-x-circle', 'btn-tolak');
+<?php if ($aktif) {
+    aksi_oki('nonaktif', (int)$o['id'], 'Nonaktifkan', 'bi-slash-circle', 'btn-nonaktif-barang', 'Nonaktifkan akun OKI ini? OKI tidak dapat login dan barangnya tidak tampil di katalog.');
+} else {
+    aksi_oki('aktif', (int)$o['id'], 'Aktifkan', 'bi-check-circle', 'btn-verif', 'Aktifkan kembali akun OKI ini?');
+}
 aksi_oki('hapus', (int)$o['id'], 'Hapus', 'bi-trash', 'btn-hapus', 'Hapus OKI ini beserta akun dan barangnya? Hanya bisa jika belum punya riwayat peminjaman.'); ?>
 </div>
 </td>

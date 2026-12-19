@@ -65,7 +65,7 @@ $old = $_SESSION['old'] ?? []; unset($_SESSION['old']);
   <details class="login-demo">
    <summary>Akun demo</summary>
    <p>Password: <code>password123</code><br>
-   <code>admin@polinema.ac.id</code>, <code>bem@okipolinema.ac.id</code>, <code>hmti@okipolinema.ac.id</code>, <code>hme@okipolinema.ac.id</code>, <code>ukmpp@okipolinema.ac.id</code>, <code>hms@okipolinema.ac.id</code> (HMS belum terverifikasi).</p>
+   <code>admin@polinema.ac.id</code>, <code>bem@okipolinema.ac.id</code>, <code>hmti@okipolinema.ac.id</code>, <code>hme@okipolinema.ac.id</code>, <code>ukmpp@okipolinema.ac.id</code>, <code>hms@okipolinema.ac.id</code> (HMS nonaktif).</p>
   </details>
   <?php endif; ?>
  </main>

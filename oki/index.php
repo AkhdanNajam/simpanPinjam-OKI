@@ -4,7 +4,7 @@ $wajib_login = ['oki'];
 include __DIR__ . '/../includes/header.php';
 $flash = get_flash();
 $org = get_org($user['org']);
-$terverif = (($org['verif'] ?? '') === 'terverifikasi');
+$aktif = !empty($org['aktif']);
 $d = dashboard_oki((int)$user['org']);
 $terbaru = peminjaman_terbaru((int)$user['org'], 5);
 $tersedia = barang_tersedia((int)$user['org'], 3);
@@ -15,7 +15,7 @@ $tersedia = barang_tersedia((int)$user['org'], 3);
  <?php endif; ?>
  <h2>Halo, <?php echo e($org['nama'] ?? $user['nama']); ?>!</h2>
  <p>Selamat datang di sistem peminjaman barang antar-OKI Polinema.
- <?php if (!$terverif): ?><br><strong>OKI Anda belum terverifikasi Admin</strong>; Anda baru bisa melengkapi <a href="<?php echo $base; ?>profil.php">profil</a>.<?php endif; ?></p>
+ <?php if (!$aktif): ?><br><strong>Akun OKI Anda sedang dinonaktifkan oleh Admin</strong>.<?php endif; ?></p>
  <div class="stat-grid">
   <div class="stat"><strong><?php echo (int)($d['total_barang'] ?? 0); ?></strong><span>Total barang milik OKI Anda</span></div>
   <div class="stat"><strong><?php echo (int)($d['masuk'] ?? 0); ?></strong><span>Pengajuan masuk (perlu diproses)</span></div>
@@ -26,7 +26,7 @@ $tersedia = barang_tersedia((int)$user['org'], 3);
  <h3>Akses Cepat</h3>
  <p class="akses-cepat">
   <a class="btn" href="<?php echo $base; ?>katalog/list.php">Cari Barang</a>
-  <?php if ($terverif): ?>
+  <?php if ($aktif): ?>
   <a class="btn" href="barang/saya.php">Kelola Barang</a>
   <a class="btn" href="barang/tambah.php">Tambah Barang</a>
   <a class="btn" href="peminjaman/list.php">Peminjaman Saya</a>

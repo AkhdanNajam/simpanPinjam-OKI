@@ -18,8 +18,7 @@ $pengurus = nama_pengurus($user['id']);
  <?php endif; ?>
 
  <?php if ($oki && $org): ?>
- <p>Status verifikasi OKI: <?php echo badge($org['verif']); ?>
- <?php if ($org['verif'] !== 'terverifikasi'): ?><br><small class="catatan">Selama belum terverifikasi, Anda hanya dapat melengkapi profil.</small><?php endif; ?></p>
+ <p>Status akun OKI: <?php echo badge(!empty($org['aktif']) ? 'aktif' : 'nonaktif'); ?></p>
  <h3>Data OKI</h3>
  <form method="post" action="proses_profil.php"><?php echo csrf_field(); ?>
  <input type="hidden" name="aksi" value="profil">

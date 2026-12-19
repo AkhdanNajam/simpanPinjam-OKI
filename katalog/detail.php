@@ -17,14 +17,14 @@ if (!$boleh) {
     redirect('katalog/list.php');
 }
 
-// Satu barang = satu unit fisik: tetap bisa dijadwalkan untuk tanggal kosong meski hari ini sedang dipinjam
+// Satu barang = satu unit fisik: hanya bisa dipinjam bila status 'tersedia' (sudah dikembalikan)
 $milikSendiri = $user && $user['role'] === 'oki' && $b['org'] === $user['org'];
+$barangTersedia = $b['status'] === 'tersedia' && $b['org_verif'] === 'terverifikasi';
 
 $bisaPinjam = $user &&
     $user['role'] === 'oki' &&
     !$milikSendiri &&
-    in_array($b['status'], ['tersedia', 'dipinjam'], true) &&
-    $b['org_verif'] === 'terverifikasi';
+    $barangTersedia;
 ?>
 
 <section class="detail-page">
@@ -124,11 +124,15 @@ $bisaPinjam = $user &&
                         Ajukan Peminjaman
                     </a>
 
-                <?php elseif (!$user): ?>
+                <?php elseif (!$user && $barangTersedia): ?>
 
                     <a class="btn" href="../login.php">
                         Login untuk Meminjam
                     </a>
+
+                <?php elseif (!$milikSendiri && $b['status'] === 'dipinjam'): ?>
+
+                    <p class="catatan" style="margin: 0;">Barang sedang dipinjam dan dapat dipinjam kembali setelah dikembalikan.</p>
 
                 <?php endif; ?>
             </div>
